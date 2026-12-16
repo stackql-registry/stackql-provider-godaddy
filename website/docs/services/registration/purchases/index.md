@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage godaddy resources using SQL
+description: "GoDaddy Domains v1 API."
 custom_edit_url: null
 image: /img/stackql-godaddy-provider-featured-image.png
 ---
@@ -62,7 +62,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="exec" /></td>
     <td><a href="#parameter-domains"><code>domains</code></a></td>
     <td><a href="#parameter-market_id"><code>market_id</code></a></td>
-    <td>All contacts specified in request will be validated against all domains specified in "domains". As an alternative, you can also pass in tlds, with the exception of `uk`, which requires full domain names</td>
+    <td>Validates contact information against the domain-level rules for each domain in the domains list. Pass tlds as an alternative, except for .uk domains which require full domain names.</td>
 </tr>
 <tr>
     <td><a href="#validate"><CopyableCode code="validate" /></a></td>
@@ -265,7 +265,7 @@ EXEC variables use wire (API) names.
 >
 <TabItem value="validate_contacts">
 
-All contacts specified in request will be validated against all domains specified in "domains". As an alternative, you can also pass in tlds, with the exception of `uk`, which requires full domain names
+Validates contact information against the domain-level rules for each domain in the domains list. Pass tlds as an alternative, except for .uk domains which require full domain names.
 
 ```sql
 EXEC godaddy.registration.purchases.validate_contacts 

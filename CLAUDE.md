@@ -19,7 +19,8 @@ Known vendor spec facts the pipeline compensates for (all in `provider-dev/scrip
 - v3 names its domain path parameter `domain-name`; it is renamed `domain_name` (template and declaration) since provider-utils snake-cases path templates.
 - v2 declares no operationIds on 26 of 30 operations; deterministic ids are synthesized from verb and path.
 - v1 `GET /v1/domains/agreements` declares its privacy flag as `v1-privacy`; the live API accepts `privacy` (verified) and the parameter is exposed as `privacy`.
-- Six operations take a bare JSON array as the request body (v1 bulk DNS record writes, v1 bulk availability, v3 nameservers). stackql builds bodies from named attributes, so each is wrapped in a single-property object in the spec (`records`, `domains`, `nameServers`) and unwrapped on the wire by a request transform added in `post_process.mjs`.
+- Six operations take a bare JSON array as the request body (v1 bulk DNS record writes, v1 bulk availability, v3 nameservers) and two a bare JSON boolean (v3 auto-renew, transfer-lock). stackql builds bodies from named attributes, so each is wrapped in a single-property object in the spec (`records`, `domains`, `nameServers`, `autoRenew`, `transferLock`) and unwrapped on the wire by a request transform added in `post_process.mjs`.
+- v3 `ProfileSchema` (`GET /profile-schemas/{tld}`) is a bare `type: object` (a per-TLD JSON Schema document); the JSON Schema keywords its examples carry are declared as properties so the resource has columns. Its examples carry literal `#/$defs/...` `$ref` keys that every dereferencing tool follows; examples containing a `$ref` key are dropped (in the validation copy at fetch time, and in the prepared spec at split time).
 - The published v1 spec omits the `GET /v1/domains/{domain}/records` and `.../records/{type}` reads the live API still serves; only the published surface is mapped. Use `dns.records_v3` for a full zone listing.
 
 ## Design principles
@@ -37,7 +38,7 @@ Known vendor spec facts the pipeline compensates for (all in `provider-dev/scrip
 
 ## Toolchain rules
 
-- Latest `@stackql/provider-utils` (0.7.9 at the time of this refresh) and `@stackql/pgwire-lite` (1.0.2); check npm before starting work, never pin an old minor.
+- Latest `@stackql/provider-utils` (0.8.0 at the 2026-12-16 spec refresh) and `@stackql/pgwire-lite` (1.0.2); check npm before starting work, never pin an old minor.
 - Node >= 20, `type: module`; CLI entry points wrapped as npm scripts invoked through `node`.
 - A local `stackql` binary for testing (`$STACKQL`, `./stackql`, or on PATH). Development runs under WSL; use the latest release binary there (`~/.local/bin/stackql`).
 - Docusaurus 3.10.x on the shared `stackql/docusaurus-config` (vendored at build time); `showLastUpdateTime` is switched on in `website/docusaurus.config.js`.

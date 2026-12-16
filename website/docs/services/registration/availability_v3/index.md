@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage godaddy resources using SQL
+description: "GoDaddy Domains v3 API (Personal Access Token only)."
 custom_edit_url: null
 image: /img/stackql-godaddy-provider-featured-image.png
 ---
@@ -111,14 +111,14 @@ The following methods are available for this resource:
     <td><CopyableCode code="select" /></td>
     <td><a href="#parameter-domain"><code>domain</code></a></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a>, <a href="#parameter-optimize_for"><code>optimize_for</code></a>, <a href="#parameter-isc_code"><code>isc_code</code></a></td>
-    <td>Returns an indicative availability result for one domain, including<br />per-term pricing when available. Availability is best-effort; the<br />authoritative check is performed at quote time. This operation does<br />not persist the check — there is no check identity or poll URL.<br /><br />A domain that cannot be checked is still returned as a `200` with an<br />`error` object on the body; request-level failures use the `4xx` responses.<br /></td>
+    <td>Returns an indicative availability and pricing result for a single domain. Prices exclude taxes and fees. Best-effort only; the authoritative check runs at quote time. Unavailable or uncheckable domains return 200 with an error object; request-level failures use 4xx.</td>
 </tr>
 <tr>
     <td><a href="#check_bulk"><CopyableCode code="check_bulk" /></a></td>
     <td><CopyableCode code="exec" /></td>
     <td><a href="#parameter-domains"><code>domains</code></a></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a></td>
-    <td>Batch controller for domain availability checking. Accepts 1–25 domain<br />names alongside optional check criteria (optimization mode, ISC pricing<br />code). Returns one Availability result per requested domain in input<br />order inside `&#123; items: [...] &#125;`. Domains that cannot be checked carry<br />an `error` object on that item.<br /><br />For a single domain, GET /check-availability (getDomainAvailability)<br />offers the same check semantics and Availability result without a<br />request body; the response is the lone item unwrapped.<br /><br />Availability is best-effort indicative; the authoritative check is<br />always performed at quote time. This controller does not persist the<br />check — there is no check identity or poll URL.<br /></td>
+    <td>Batch availability check for 1-25 domains. Returns one availability result per domain in input order. Domains that cannot be checked carry an error object on that item; the overall request still returns 200. Results are indicative and prices exclude taxes and fees; the authoritative check runs at quote time.</td>
 </tr>
 </tbody>
 </table>
@@ -174,7 +174,7 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 >
 <TabItem value="get">
 
-Returns an indicative availability result for one domain, including<br />per-term pricing when available. Availability is best-effort; the<br />authoritative check is performed at quote time. This operation does<br />not persist the check — there is no check identity or poll URL.<br /><br />A domain that cannot be checked is still returned as a `200` with an<br />`error` object on the body; request-level failures use the `4xx` responses.<br />
+Returns an indicative availability and pricing result for a single domain. Prices exclude taxes and fees. Best-effort only; the authoritative check runs at quote time. Unavailable or uncheckable domains return 200 with an error object; request-level failures use 4xx.
 
 ```sql
 SELECT
@@ -208,7 +208,7 @@ EXEC variables use wire (API) names.
 >
 <TabItem value="check_bulk">
 
-Batch controller for domain availability checking. Accepts 1–25 domain<br />names alongside optional check criteria (optimization mode, ISC pricing<br />code). Returns one Availability result per requested domain in input<br />order inside `&#123; items: [...] &#125;`. Domains that cannot be checked carry<br />an `error` object on that item.<br /><br />For a single domain, GET /check-availability (getDomainAvailability)<br />offers the same check semantics and Availability result without a<br />request body; the response is the lone item unwrapped.<br /><br />Availability is best-effort indicative; the authoritative check is<br />always performed at quote time. This controller does not persist the<br />check — there is no check identity or poll URL.<br />
+Batch availability check for 1-25 domains. Returns one availability result per domain in input order. Domains that cannot be checked carry an error object on that item; the overall request still returns 200. Results are indicative and prices exclude taxes and fees; the authoritative check runs at quote time.
 
 ```sql
 EXEC godaddy.registration.availability_v3.check_bulk 

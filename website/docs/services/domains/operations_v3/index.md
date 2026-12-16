@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage godaddy resources using SQL
+description: "GoDaddy Domains v3 API (Personal Access Token only)."
 custom_edit_url: null
 image: /img/stackql-godaddy-provider-featured-image.png
 ---
@@ -121,7 +121,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="select" /></td>
     <td><a href="#parameter-operation_id"><code>operation_id</code></a></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a></td>
-    <td>Universal poll endpoint for all asynchronous domain mutations. Returns<br />the current state of the operation. Non-terminal responses include a<br />`Retry-After` header.<br /><br />Terminal statuses:<br />- `COMPLETED` — operation succeeded; `result` contains the final outcome.<br />- `FAILED` — operation terminated with an error; `error` contains detail.<br /><br />While status is non-terminal (`CONFIRMED`, `EXECUTING`), neither<br />`result` nor `error` is present. Poll until a terminal status is reached.<br /><br />The poll URL is provided in the `Location` header of the initiating 202<br />response and in `links[rel=self]`. Clients must not construct this URL<br />independently.<br /></td>
+    <td>Universal poll endpoint for all asynchronous domain mutations. Non-terminal responses include a Retry-After header. Terminal statuses are COMPLETED (result field present) and FAILED (error field present). Poll using the URL from the initiating 202 Location header or links[rel=self].</td>
 </tr>
 </tbody>
 </table>
@@ -162,7 +162,7 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 >
 <TabItem value="get">
 
-Universal poll endpoint for all asynchronous domain mutations. Returns<br />the current state of the operation. Non-terminal responses include a<br />`Retry-After` header.<br /><br />Terminal statuses:<br />- `COMPLETED` — operation succeeded; `result` contains the final outcome.<br />- `FAILED` — operation terminated with an error; `error` contains detail.<br /><br />While status is non-terminal (`CONFIRMED`, `EXECUTING`), neither<br />`result` nor `error` is present. Poll until a terminal status is reached.<br /><br />The poll URL is provided in the `Location` header of the initiating 202<br />response and in `links[rel=self]`. Clients must not construct this URL<br />independently.<br />
+Universal poll endpoint for all asynchronous domain mutations. Non-terminal responses include a Retry-After header. Terminal statuses are COMPLETED (result field present) and FAILED (error field present). Poll using the URL from the initiating 202 Location header or links[rel=self].
 
 ```sql
 SELECT

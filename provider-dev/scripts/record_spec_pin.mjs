@@ -19,6 +19,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import SwaggerParser from '@apidevtools/swagger-parser';
+import { dropExamplesWithRefs } from './lib/spec_helpers.mjs';
 
 const update = process.env.UPDATE === 'true';
 const tmpDir = process.env.TMP_DIR;
@@ -53,11 +54,15 @@ for (const name of specs) {
   // variable under its OpenAPI 3.1 schema (the v3 environment-subdomain
   // variable), and the build replaces every spec's servers with
   // provider-dev/config/servers.json regardless.
+  // Examples whose data carries a literal `$ref` key (the v3 profile schema
+  // examples, see dropExamplesWithRefs in lib/spec_helpers.mjs) are dropped
+  // from the validation copy only; the snapshot keeps them.
   try {
     const candidate = structuredClone(spec);
     candidate.servers = [{ url: 'https://api.godaddy.com' }];
+    const examplesDropped = dropExamplesWithRefs(candidate);
     await SwaggerParser.validate(candidate);
-    console.log(`${name}: validated OK (@apidevtools/swagger-parser; servers substituted for validation)`);
+    console.log(`${name}: validated OK (@apidevtools/swagger-parser; servers substituted${examplesDropped ? `, ${examplesDropped} example value(s) with literal $ref keys left out` : ''} for validation)`);
   } catch (err) {
     console.error(`${name}: spec validation FAILED, nothing written: ${err.message}`);
     process.exit(1);

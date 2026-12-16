@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage godaddy resources using SQL
+description: "GoDaddy Domains v3 API (Personal Access Token only)."
 custom_edit_url: null
 image: /img/stackql-godaddy-provider-featured-image.png
 ---
@@ -80,7 +80,7 @@ Domain found.
 <tr>
     <td><CopyableCode code="links" /></td>
     <td><code>array</code></td>
-    <td>HATEOAS links for domain sub-resources. rel=self — canonical URL for this domain resource. rel=nameservers — nameserver management sub-resource. rel=contacts — contact management sub-resource. rel=privacy — privacy toggle sub-resource. </td>
+    <td>HATEOAS links for domain sub-resources. rel=self — canonical URL for this domain resource. rel=nameservers — nameserver management sub-resource. rel=contacts — contact management sub-resource. rel=privacy — privacy toggle sub-resource. rel=auto-renew — auto-renewal setting sub-resource. rel=transfer-lock — transfer lock setting sub-resource. </td>
 </tr>
 <tr>
     <td><CopyableCode code="name_servers" /></td>
@@ -156,7 +156,7 @@ Paginated list of domains owned by the account.
 <tr>
     <td><CopyableCode code="links" /></td>
     <td><code>array</code></td>
-    <td>HATEOAS links for domain sub-resources. rel=self — canonical URL for this domain resource. rel=nameservers — nameserver management sub-resource. rel=contacts — contact management sub-resource. rel=privacy — privacy toggle sub-resource. </td>
+    <td>HATEOAS links for domain sub-resources. rel=self — canonical URL for this domain resource. rel=nameservers — nameserver management sub-resource. rel=contacts — contact management sub-resource. rel=privacy — privacy toggle sub-resource. rel=auto-renew — auto-renewal setting sub-resource. rel=transfer-lock — transfer lock setting sub-resource. </td>
 </tr>
 <tr>
     <td><CopyableCode code="name_servers" /></td>
@@ -220,7 +220,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="select" /></td>
     <td></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a>, <a href="#parameter-page_token"><code>page_token</code></a>, <a href="#parameter-page_token_direction"><code>page_token_direction</code></a>, <a href="#parameter-page_size"><code>page_size</code></a>, <a href="#parameter-statuses"><code>statuses</code></a>, <a href="#parameter-lifecycle_groups"><code>lifecycle_groups</code></a>, <a href="#parameter-updated_after"><code>updated_after</code></a>, <a href="#parameter-expires_before"><code>expires_before</code></a></td>
-    <td>Returns a paginated collection of domain names owned by the authenticated account. Supports filtering by statuses and cursor-based pagination. The statuses and lifecycleGroups parameters are mutually exclusive; supplying both returns 400 Bad Request. An unrecognized value for statuses or lifecycleGroups returns 400 Bad Request.<br /></td>
+    <td>Returns a paginated collection of domain names owned by the authenticated account. Supports filtering by statuses or lifecycleGroups (mutually exclusive; supplying both returns 400). An unrecognized status or lifecycle group value also returns 400.</td>
 </tr>
 <tr>
     <td><a href="#update_nameservers"><CopyableCode code="update_nameservers" /></a></td>
@@ -228,6 +228,20 @@ The following methods are available for this resource:
     <td><a href="#parameter-domain_name"><code>domain_name</code></a>, <a href="#parameter-idempotency_key"><code>idempotency_key</code></a>, <a href="#parameter-name_servers"><code>name_servers</code></a></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a></td>
     <td>Replaces the authoritative nameservers for the domain with the provided list. Minimum 2, maximum 13. Returns a DomainOperation; propagation to the registry is asynchronous.<br /></td>
+</tr>
+<tr>
+    <td><a href="#set_auto_renew"><CopyableCode code="set_auto_renew" /></a></td>
+    <td><CopyableCode code="exec" /></td>
+    <td><a href="#parameter-domain_name"><code>domain_name</code></a>, <a href="#parameter-idempotency_key"><code>idempotency_key</code></a>, <a href="#parameter-auto_renew"><code>auto_renew</code></a></td>
+    <td><a href="#parameter-x_request_id"><code>x_request_id</code></a></td>
+    <td>Sets the auto-renewal preference for the domain. When enabled, the domain will be automatically renewed before expiration using the payment method on file. Returns a DomainOperation; propagation to the registry is asynchronous.<br /></td>
+</tr>
+<tr>
+    <td><a href="#set_transfer_lock"><CopyableCode code="set_transfer_lock" /></a></td>
+    <td><CopyableCode code="exec" /></td>
+    <td><a href="#parameter-domain_name"><code>domain_name</code></a>, <a href="#parameter-idempotency_key"><code>idempotency_key</code></a>, <a href="#parameter-transfer_lock"><code>transfer_lock</code></a></td>
+    <td><a href="#parameter-x_request_id"><code>x_request_id</code></a></td>
+    <td>Sets the transfer lock (also known as registrar lock) for the domain. When enabled, the domain cannot be transferred to another registrar without first unlocking it. Disabling transfer lock is typically a prerequisite step for initiating an outbound domain transfer. Returns a DomainOperation; propagation to the registry is asynchronous.<br /></td>
 </tr>
 </tbody>
 </table>
@@ -338,7 +352,7 @@ AND x_request_id = '{{ x_request_id }}'
 </TabItem>
 <TabItem value="list">
 
-Returns a paginated collection of domain names owned by the authenticated account. Supports filtering by statuses and cursor-based pagination. The statuses and lifecycleGroups parameters are mutually exclusive; supplying both returns 400 Bad Request. An unrecognized value for statuses or lifecycleGroups returns 400 Bad Request.<br />
+Returns a paginated collection of domain names owned by the authenticated account. Supports filtering by statuses or lifecycleGroups (mutually exclusive; supplying both returns 400). An unrecognized status or lifecycle group value also returns 400.
 
 ```sql
 SELECT
@@ -376,7 +390,9 @@ EXEC variables use wire (API) names.
 <Tabs
     defaultValue="update_nameservers"
     values={[
-        { label: 'update_nameservers', value: 'update_nameservers' }
+        { label: 'update_nameservers', value: 'update_nameservers' },
+        { label: 'set_auto_renew', value: 'set_auto_renew' },
+        { label: 'set_transfer_lock', value: 'set_transfer_lock' }
     ]}
 >
 <TabItem value="update_nameservers">
@@ -389,6 +405,32 @@ EXEC godaddy.domains.domains_v3.update_nameservers
 @idempotency_key='{{ idempotency_key }}' --required, 
 @x_request_id='{{ x_request_id }}', 
 @name_servers='{{ name_servers }}'
+;
+```
+</TabItem>
+<TabItem value="set_auto_renew">
+
+Sets the auto-renewal preference for the domain. When enabled, the domain will be automatically renewed before expiration using the payment method on file. Returns a DomainOperation; propagation to the registry is asynchronous.<br />
+
+```sql
+EXEC godaddy.domains.domains_v3.set_auto_renew 
+@domain_name='{{ domain_name }}' --required, 
+@idempotency_key='{{ idempotency_key }}' --required, 
+@x_request_id='{{ x_request_id }}', 
+@auto_renew='{{ auto_renew }}'
+;
+```
+</TabItem>
+<TabItem value="set_transfer_lock">
+
+Sets the transfer lock (also known as registrar lock) for the domain. When enabled, the domain cannot be transferred to another registrar without first unlocking it. Disabling transfer lock is typically a prerequisite step for initiating an outbound domain transfer. Returns a DomainOperation; propagation to the registry is asynchronous.<br />
+
+```sql
+EXEC godaddy.domains.domains_v3.set_transfer_lock 
+@domain_name='{{ domain_name }}' --required, 
+@idempotency_key='{{ idempotency_key }}' --required, 
+@x_request_id='{{ x_request_id }}', 
+@transfer_lock='{{ transfer_lock }}'
 ;
 ```
 </TabItem>

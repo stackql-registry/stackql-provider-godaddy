@@ -14,6 +14,7 @@ description: Query, deploy and manage GoDaddy domains and DNS using SQL
 custom_edit_url: null
 image: /img/stackql-godaddy-provider-featured-image.png
 id: 'provider-intro'
+softwareApplication: true
 ---
 
 import CopyableCode from '@site/src/components/CopyableCode/CopyableCode';
@@ -24,7 +25,7 @@ Domain registration, domain lifecycle management and DNS from GoDaddy, through t
 :::info[Provider Summary] 
 
 total services: __4__  
-total resources: __32__  
+total resources: __35__  
 source project: __[stackql-provider-godaddy](https://github.com/stackql-registry/stackql-provider-godaddy)__  
 
 :::
