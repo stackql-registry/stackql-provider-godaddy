@@ -91,6 +91,34 @@ export function rewriteRefs(node, fn) {
   for (const v of Object.values(node)) rewriteRefs(v, fn);
 }
 
+// Example values are literal data, but every tool that dereferences an
+// OpenAPI document (swagger-parser in the pin check, the docgen resolver)
+// follows any `$ref` key it finds, including one inside an example. The v3
+// profile schema read (GET /profile-schemas/{tld}, added 2026-12) returns a
+// JSON Schema document, and its examples carry that document's own
+// `#/$defs/...` references, which do not resolve against the OpenAPI
+// document. dropExamplesWithRefs removes, in place, every `example` value and
+// `examples` entry whose data contains a `$ref` key and returns the count.
+export function containsRef(node) {
+  if (Array.isArray(node)) return node.some(containsRef);
+  if (!node || typeof node !== 'object') return false;
+  return '$ref' in node || Object.values(node).some(containsRef);
+}
+
+export function dropExamplesWithRefs(node) {
+  if (Array.isArray(node)) return node.reduce((n, x) => n + dropExamplesWithRefs(x), 0);
+  if (!node || typeof node !== 'object') return 0;
+  let dropped = 0;
+  if ('example' in node && containsRef(node.example)) { delete node.example; dropped++; }
+  if (node.examples && typeof node.examples === 'object' && !Array.isArray(node.examples)) {
+    for (const [key, entry] of Object.entries(node.examples)) {
+      if (entry && typeof entry === 'object' && !entry.$ref && containsRef(entry.value)) { delete node.examples[key]; dropped++; }
+    }
+  }
+  for (const v of Object.values(node)) dropped += dropExamplesWithRefs(v);
+  return dropped;
+}
+
 export function stripKeysDeep(node, keys) {
   if (Array.isArray(node)) {
     for (const v of node) stripKeysDeep(v, keys);
@@ -255,16 +283,21 @@ function synthesizeOperationIds(spec, version) {
   return added;
 }
 
-// Operations whose JSON request body is a bare array. stackql builds request
-// bodies from named attributes (INSERT columns, EXEC @params, @@json objects),
-// so each of these bodies is wrapped in a single-property object in the
-// spec; post_process.mjs pairs the wrapper with a request transform that
-// unwraps it on the wire. The marker survives normalize and generate.
+// Operations whose JSON request body is not an object: a bare array, or (the
+// v3 auto-renew and transfer-lock settings, added upstream 2026-12) a bare
+// boolean. stackql builds request bodies from named attributes (INSERT
+// columns, EXEC @params, @@json objects), so each of these bodies is wrapped
+// in a single-property object in the spec; post_process.mjs pairs the
+// wrapper with a request transform that unwraps it on the wire. The marker
+// survives normalize and generate. `type` is the bare body's declared type
+// (array when absent).
 export const ARRAY_BODY_MARKER = 'x-stackql-array-body';
 export const ARRAY_BODY_RULES = [
   { re: /^\/v1\/domains\/\{domain\}\/records(\/\{type\}(\/\{name\})?)?$/, verbs: ['put', 'patch'], property: 'records', description: 'DNS records to write (the request body array).' },
   { re: /^\/v1\/domains\/available$/, verbs: ['post'], property: 'domains', description: 'Domain names to check (the request body array).' },
-  { re: /^\/v3\/domains\/domain-names\/\{domain-name\}\/nameservers$/, verbs: ['put'], property: 'nameServers', description: 'Ordered list of authoritative nameserver hostnames (the request body array).' }
+  { re: /^\/v3\/domains\/domain-names\/\{domain-name\}\/nameservers$/, verbs: ['put'], property: 'nameServers', description: 'Ordered list of authoritative nameserver hostnames (the request body array).' },
+  { re: /^\/v3\/domains\/domain-names\/\{domain-name\}\/auto-renew$/, verbs: ['post'], property: 'autoRenew', type: 'boolean', description: 'Whether the domain renews automatically before it expires (the request body boolean).' },
+  { re: /^\/v3\/domains\/domain-names\/\{domain-name\}\/transfer-lock$/, verbs: ['post'], property: 'transferLock', type: 'boolean', description: 'Whether the domain is locked against transfer to another registrar (the request body boolean).' }
 ];
 
 function wrapArrayRequestBodies(spec, resolve) {
@@ -279,7 +312,8 @@ function wrapArrayRequestBodies(spec, resolve) {
         if (!content) throw new Error(`array body rule matched ${verb.toUpperCase()} ${pathKey} but it has no request body`);
         for (const [mediaType, media] of Object.entries(content)) {
           const schema = resolve(media.schema);
-          if (schema?.type !== 'array') throw new Error(`${verb.toUpperCase()} ${pathKey} ${mediaType}: expected an array body, found ${schema?.type}`);
+          const expected = rule.type || 'array';
+          if (schema?.type !== expected) throw new Error(`${verb.toUpperCase()} ${pathKey} ${mediaType}: expected a bare ${expected} body, found ${schema?.type}`);
           media.schema = {
             type: 'object',
             required: [rule.property],
@@ -303,6 +337,39 @@ const PARAMETER_RENAMES = [
   { version: 1, path: '/v1/domains/agreements', verb: 'get', from: 'v1-privacy', to: 'privacy' }
 ];
 
+//   v3 ProfileSchema (GET /profile-schemas/{tld}, added 2026-12) is declared
+//   as a bare `type: object`: the response is a JSON Schema document whose
+//   structure varies by TLD. Left bare, normalize turns it into an opaque
+//   string and the read has no columns (DESCRIBE returns nothing, SELECT
+//   fails). The JSON Schema keywords the vendor's own response examples
+//   carry are declared as properties; the nested documents stay JSON values.
+const SCHEMA_DECLARATIONS = [
+  {
+    version: 3,
+    title: 'Profile Schema',
+    properties: {
+      $schema: { type: 'string', description: 'The JSON Schema dialect of the profile schema.' },
+      title: { type: 'string', description: 'Title of the profile schema.' },
+      description: { type: 'string', description: 'What the profile schema describes.' },
+      type: { type: 'string', description: 'JSON Schema type of the profile (object).' },
+      properties: { type: 'object', additionalProperties: true, description: 'The profile fields keyed by name (JSON Schema `properties`), for example `contacts`.' },
+      $defs: { type: 'object', additionalProperties: true, description: 'Definitions the profile fields reference (JSON Schema `$defs`), for example `Contact` and `Address`.' }
+    }
+  }
+];
+
+function applySchemaDeclarations(spec, version) {
+  let declared = 0;
+  for (const d of SCHEMA_DECLARATIONS.filter((x) => x.version === version)) {
+    const schema = Object.values(spec.components?.schemas || {}).find((s) => s?.title === d.title);
+    if (!schema) throw new Error(`schema declaration target "${d.title}" not found in v${version}`);
+    if (schema.type !== 'object' || schema.properties) throw new Error(`schema "${d.title}" is no longer a bare object - review the declaration`);
+    schema.properties = deepClone(d.properties);
+    declared++;
+  }
+  return declared;
+}
+
 function applyParameterRenames(spec, version) {
   let renamed = 0;
   for (const r of PARAMETER_RENAMES.filter((x) => x.version === version)) {
@@ -321,12 +388,17 @@ export function loadPreparedSpec(entry, servers) {
   const raw = fs.readFileSync(path.join(downloadedDir, entry.file), 'utf8');
   const spec = JSON.parse(raw);
   const notes = [];
+  // see dropExamplesWithRefs: the docgen resolver fails on these examples
+  const examplesDropped = dropExamplesWithRefs(spec);
+  if (examplesDropped) notes.push(`dropped ${examplesDropped} example value(s) with literal $ref keys`);
   if (entry.version === 3) {
     // vendor-internal extensions carry no information for the provider (the
     // paths object itself carries an x-visibility key)
     stripKeysDeep(spec, ['x-slack-channel', 'x-visibility', 'x-sensitivity']);
     const relocated = relocateV3Ext(spec);
     notes.push(`relocated ${relocated} x-ext schemas into components.schemas`);
+    const declared = applySchemaDeclarations(spec, entry.version);
+    if (declared) notes.push(`declared the properties of ${declared} bare-object schema(s)`);
     const rebased = {};
     for (const [p, item] of Object.entries(spec.paths)) {
       if (!p.startsWith('/')) continue;
@@ -340,7 +412,7 @@ export function loadPreparedSpec(entry, servers) {
     notes.push(`synthesized ${added} missing operationIds`);
   }
   const wrapped = wrapArrayRequestBodies(spec, makeResolver(spec));
-  if (wrapped) notes.push(`wrapped ${wrapped} bare-array request bodies`);
+  if (wrapped) notes.push(`wrapped ${wrapped} bare-array or bare-boolean request bodies`);
   const renamed = applyParameterRenames(spec, entry.version);
   if (renamed) notes.push(`applied ${renamed} parameter rename(s)`);
   const renamedParams = snakeCasePathParams(spec);

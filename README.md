@@ -10,7 +10,7 @@ This repository builds and documents the `godaddy` provider for StackQL, enablin
 - **snake_case user surface.** Columns and `WHERE` / `INSERT` / `EXEC` keys are snake_case over GoDaddy's camelCase (and kebab-case) wire names (`snake_case_aliases: true` on the provider config plus `request.nativeCasing: camel` on every method). Nested JSON columns keep wire casing inside the blob.
 - **Pagination follows each API's own style.** The v1 domain list pages with a marker cursor (the last domain of the previous page), the v3 lists follow their HATEOAS `links[rel=next]`; both are configured per method and walked automatically.
 - **Predicate pushdown through declared parameters.** Filters such as `statuses`, `status_groups`, `modified_date`, `lifecycle_groups`, `type`, `name` and `page_size` are query parameters of the underlying operations and are sent to the API from the `WHERE` clause. `LIMIT` is pushed to the page-size parameter on the unpaged reads.
-- **Every operation exposed, lifecycle on the resource.** 67 operations, all mapped: collection and single reads as `SELECT`, creates as `INSERT`, edits as `UPDATE`, removals as `DELETE`, and every other action (renew, verify, contacts, nameservers, the transfer workflow, validations, bulk checks) as `EXEC` on the resource it acts on. Five write-only resources remain (purchases, quotes, v2 registrations, the two transfer resources).
+- **Every operation exposed, lifecycle on the resource.** 73 operations, all mapped: collection and single reads as `SELECT`, creates as `INSERT`, edits as `UPDATE`, removals as `DELETE`, and every other action (renew, verify, contacts, nameservers, auto-renew and transfer-lock settings, the transfer workflow, validations, bulk checks) as `EXEC` on the resource it acts on. Six write-only resources remain (purchases, registration quotes, renewal quotes, v2 registrations, the two transfer resources).
 - **Deterministic builds.** Every pipeline step is a re-runnable script; mapping decisions are rules in `provider-dev/scripts/map_operations.mjs`, and `provider-dev/config/all_services.csv` is the checked-in record of every operation binding. Scripts validate and fail without writing on any violation.
 
 ## Breaking changes from the previous release
@@ -30,11 +30,11 @@ The previous `godaddy` provider was generated from a swagger bundle GoDaddy has 
 | `godaddy.domains.identity_documents`, `identity_documents_verifications` | retired - `/v1/domains/identityDocuments` is not in the published Domains v1 spec |
 | services `abuse`, `aftermarket`, `agreements`, `certificates`, `countries`, `orders`, `shoppers`, `subscriptions` | retired - no published spec on the Developer Platform, and the PAT is rejected by these APIs (they require the classic key GoDaddy is retiring). They return when GoDaddy publishes a spec, through the same pipeline |
 
-New in this release: the whole Domains v2 surface (`domains_v2`, `registrant_changes_v2`, `privacy_forwarding_v2`, `actions_v2`, `notifications_v2`, `notification_opt_ins_v2`, `notification_schemas_v2`, `api_usage_v2`, `forwards_v2`, `registrations_v2`, `registration_schemas_v2`, `transfers_v2`), the Domains v3 surface (`domains_v3`, `operations_v3`, `records_v3`, `availability_v3`, `suggestions_v3`, `registration_quotes_v3`, `registrations_v3`), and the v1 purchase, transfer and bulk DNS operations.
+New in this release: the whole Domains v2 surface (`domains_v2`, `registrant_changes_v2`, `privacy_forwarding_v2`, `actions_v2`, `notifications_v2`, `notification_opt_ins_v2`, `notification_schemas_v2`, `api_usage_v2`, `forwards_v2`, `registrations_v2`, `registration_schemas_v2`, `transfers_v2`), the Domains v3 surface (`domains_v3`, `operations_v3`, `records_v3`, `availability_v3`, `suggestions_v3`, `registration_quotes_v3`, `registrations_v3`, `renewal_quotes_v3`, `renewals_v3`, `profile_schemas_v3`), and the v1 purchase, transfer and bulk DNS operations.
 
 ## Prerequisites
 
-- Node.js >= 20 (`npm install` pins `@stackql/provider-utils` 0.7.9 and `@stackql/pgwire-lite` 1.0.2)
+- Node.js >= 20 (`npm install` pins `@stackql/provider-utils` 0.8.0 and `@stackql/pgwire-lite` 1.0.2)
 - A local `stackql` binary for testing (`$STACKQL`, `./stackql`, or on `PATH`; development runs under WSL with the latest release binary)
 - Python 3 for the smoke suite (a venv with `pystackql` is created on demand)
 - yarn for the website
@@ -66,7 +66,7 @@ make fetch-spec        # npm run fetch-spec
 make refresh-spec      # npm run fetch-spec -- --update  (accept upstream drift, review the diff)
 ```
 
-`bin/fetch-spec.sh` downloads the three specs into `provider-dev/downloaded/`, validates each with `@apidevtools/swagger-parser` (the vendor `servers` block is substituted for validation only: swagger-parser v12 rejects a `description` on a server variable under its OpenAPI 3.1 schema, and the build replaces every spec's servers with `provider-dev/config/servers.json` regardless) and records date, content hash, path and operation counts per spec in `provider-dev/config/spec_pin.json`. A mismatch fails without writing. Pinned on 2026-09-16: Domains v1 (17 paths, 23 operations), v2 (23 paths, 30 operations), v3 (12 paths, 14 operations).
+`bin/fetch-spec.sh` downloads the three specs into `provider-dev/downloaded/`, validates each with `@apidevtools/swagger-parser` (the vendor `servers` block is substituted for validation only: swagger-parser v12 rejects a `description` on a server variable under its OpenAPI 3.1 schema, and the build replaces every spec's servers with `provider-dev/config/servers.json` regardless; example values that contain a literal `$ref` key are left out of the validation copy, see below) and records date, content hash, path and operation counts per spec in `provider-dev/config/spec_pin.json`. A mismatch fails without writing. Pinned on 2026-12-16: Domains v1 (17 paths, 23 operations), v2 (23 paths, 30 operations), v3 (18 paths, 20 operations). The 2026-12-16 refresh from the 2026-09-16 pin is recorded in [NOTES.md](NOTES.md).
 
 ## 1. Split into Service Specs
 
@@ -76,17 +76,18 @@ make split             # npm run split -- --overwrite
 
 `bin/split.mjs` prepares each pinned spec in memory (the snapshots are never modified), splits it with provider-utils by the ordered path rules in `provider-dev/config/service_names.json`, and merges the per-version results into one document per service in `provider-dev/source/`. Preparation, recorded in `provider-dev/scripts/lib/spec_helpers.mjs`:
 
-- **v3** keeps 46 shared schemas in a top-level `x-ext` map addressed by hash (its `Error` entry nests a `definitions` map); they are relocated into `components.schemas` under their component alias or title, since stackql's loader cannot resolve `#/x-ext/...` refs. Every v3 path is rebased under `/v3/domains` (the spec's server is `https://api.{env}.com/v3/domains`) so all versions share the production server. The `domain-name` path parameter is renamed `domain_name` in template and declaration.
+- **v3** keeps 50 shared schemas in a top-level `x-ext` map addressed by hash (its `Error` entry nests a `definitions` map); they are relocated into `components.schemas` under their component alias or title, since stackql's loader cannot resolve `#/x-ext/...` refs. Every v3 path is rebased under `/v3/domains` (the spec's server is `https://api.{env}.com/v3/domains`) so all versions share the production server. The `domain-name` path parameter is renamed `domain_name` in template and declaration. The profile schema read (`GET /profile-schemas/{tld}`) returns a JSON Schema document declared as a bare `type: object`; the JSON Schema keywords its examples carry (`$schema`, `title`, `description`, `type`, `properties`, `$defs`) are declared as properties so the resource has columns.
 - **v2** declares no `operationId` on 26 of 30 operations; deterministic ids are synthesized from verb and path.
 - **v1** `GET /v1/domains/agreements` declares its privacy flag as `v1-privacy`; the live API accepts `privacy` (verified) and the parameter is exposed as `privacy`.
-- Six operations take a bare JSON array as the request body (the v1 bulk DNS record writes, the v1 bulk availability check, the v3 nameserver replacement). stackql builds bodies from named attributes, so each is wrapped in a single-property object (`records`, `domains`, `nameServers`) and unwrapped on the wire by a request transform added in the post-process step.
+- Six operations take a bare JSON array as the request body (the v1 bulk DNS record writes, the v1 bulk availability check, the v3 nameserver replacement) and two take a bare JSON boolean (the v3 auto-renew and transfer-lock settings). stackql builds bodies from named attributes, so each is wrapped in a single-property object (`records`, `domains`, `nameServers`, `autoRenew`, `transferLock`) and unwrapped on the wire by a request transform added in the post-process step.
+- The v3 profile schema examples carry the JSON Schema document's own `#/$defs/...` references as literal `$ref` keys. They do not resolve against the OpenAPI document and every dereferencing tool follows them (swagger-parser, the docgen resolver), so example values that contain a `$ref` key are dropped.
 
 A component defined differently by two versions keeps the bare name for the earlier version and is suffixed `_v<N>` for the later one (`Error_v3`, `Address_v2`, `Consent_v3`, ...); identical definitions are shared. A path with no service rule fails the run.
 
 | Service | Surface | Operations |
 |---|---|---|
-| `domains` | domain inventory, detail, settings, contacts, renewal, cancellation (v1); customer-scoped detail, nameservers, registrant changes, privacy forwarding, actions, notifications (v2); domain list, detail, nameservers, operations (v3); monthly API usage (v2) | 26 |
-| `registration` | agreements, availability, suggestions, TLDs, purchase and validation (v1); registration and schema (v2); availability, suggestions, quotes, registrations (v3) | 18 |
+| `domains` | domain inventory, detail, settings, contacts, renewal, cancellation (v1); customer-scoped detail, nameservers, registrant changes, privacy forwarding, actions, notifications (v2); domain list, detail, nameservers, auto-renew and transfer-lock settings, renewal quotes, renewals, operations (v3); monthly API usage (v2) | 31 |
+| `registration` | agreements, availability, suggestions, TLDs, purchase and validation (v1); registration and schema (v2); availability, suggestions, quotes, registrations, profile schemas (v3) | 19 |
 | `dns` | DNS records by type and name and bulk writes (v1); forwarding rules (v2); record-id based records (v3) | 14 |
 | `transfers` | transfer-in order (v1); the transfer workflow (v2) | 9 |
 
@@ -102,16 +103,16 @@ make mappings          # generate-mappings (provider-utils analyze) + npm run ma
 |---|---|---|
 | GET collection | `SELECT` | `list` (v3 collections take `objectKey: $.items`; v1/v2 bare arrays need none) |
 | GET single | `SELECT` | `get` |
-| POST create | `INSERT` | `create` (v1 `purchases`, v2 `registrations_v2`, v3 `registration_quotes_v3`, `registrations_v3`, `records_v3`, `forwards_v2`) |
+| POST create | `INSERT` | `create` (v1 `purchases`, v2 `registrations_v2`, `forwards_v2`, v3 `registration_quotes_v3`, `registrations_v3`, `renewal_quotes_v3`, `renewals_v3`, `records_v3`) |
 | PATCH / PUT edit | `UPDATE` | `update` (v1 domain, v2 privacy forwarding) / `replace` (v3 record PUT, v2 forward PUT - full representation) |
 | DELETE | `DELETE` | `delete` / `cancel` |
-| everything else | `EXEC` | `renew`, `verify_registrant_email`, `update_contacts`, `update_nameservers`, `acknowledge`, `validate`, `validate_contacts`, `check_bulk`, the transfer workflow, the v1 bulk record writes (`add`, `replace_all`, `replace_by_type`, `replace_by_type_name`) |
+| everything else | `EXEC` | `renew`, `verify_registrant_email`, `update_contacts`, `update_nameservers`, `acknowledge`, `validate`, `validate_contacts`, `check_bulk`, `set_auto_renew`, `set_transfer_lock`, the transfer workflow, the v1 bulk record writes (`add`, `replace_all`, `replace_by_type`, `replace_by_type_name`) |
 
-Mapping results: 67 operations - 26 `SELECT`, 6 `INSERT`, 4 `UPDATE`, 6 `DELETE`, 25 `EXEC`; 28 resources:
+Mapping results: 73 operations - 28 `SELECT`, 8 `INSERT`, 4 `UPDATE`, 6 `DELETE`, 27 `EXEC`; 31 resources:
 
-- `domains`: `domains`, `domains_v2`, `registrant_changes_v2`, `privacy_forwarding_v2`, `actions_v2`, `notifications_v2`, `notification_opt_ins_v2`, `notification_schemas_v2`, `api_usage_v2`, `domains_v3`, `operations_v3`
+- `domains`: `domains`, `domains_v2`, `registrant_changes_v2`, `privacy_forwarding_v2`, `actions_v2`, `notifications_v2`, `notification_opt_ins_v2`, `notification_schemas_v2`, `api_usage_v2`, `domains_v3`, `operations_v3`, `renewal_quotes_v3`, `renewals_v3`
 - `dns`: `records`, `forwards_v2`, `records_v3`
-- `registration`: `agreements`, `availability`, `suggestions`, `tlds`, `purchases`, `purchase_schemas`, `registrations_v2`, `registration_schemas_v2`, `availability_v3`, `suggestions_v3`, `registration_quotes_v3`, `registrations_v3`
+- `registration`: `agreements`, `availability`, `suggestions`, `tlds`, `purchases`, `purchase_schemas`, `registrations_v2`, `registration_schemas_v2`, `availability_v3`, `suggestions_v3`, `registration_quotes_v3`, `registrations_v3`, `profile_schemas_v3`
 - `transfers`: `transfers`, `transfers_v2`
 
 ## 3. Normalize the Service Specs
@@ -148,10 +149,10 @@ npm run post-process
 
 `post_process.mjs` then applies what the generator cannot express:
 
-1. **Domains v2 customer scoping.** Every customer-scoped v2 path item (22 across the services) is rebased onto the path-level server template in `provider-dev/config/customer_server.json` - `https://api.godaddy.com/v2/customers/{customer_id}` with `x-stackQL-envVar: GODADDY_CUSTOMER_ID` - and loses its `customerId` path parameter. any-sdk resolves servers operation -> path item -> document, so the override applies to the v2 operations only; `GET /v2/domains/usage/{yyyymm}` stays on the base server. This runs after generation because the normalize step strips path-level servers.
+1. **Domains v2 customer scoping.** Every customer-scoped v2 path item (22 across the services) is rebased onto the path-level server template in `provider-dev/config/customer_server.json` - `https://api.godaddy.com/v2/customers/{customer_id}` with `x-stackQL-envVar: GODADDY_CUSTOMER_ID` - and loses its `customerId` path parameter. stackql resolves servers operation -> path item -> document, so the override applies to the v2 operations only; `GET /v2/domains/usage/{yyyymm}` stays on the base server. This runs after generation because the normalize step strips path-level servers.
 2. **Pagination.** `domains.domains.list`: `requestToken` `marker` (query) fed from `responseToken` `$[-1:].domain` (the last domain of the raw response array; the loop ends on the empty page). `domains.domains_v3.list` and `dns.records_v3.list`: `responseToken` `$.links[?(@.rel=="next")].href` with the request token at location `request`, so the link URL replaces the request URL (the github Link-header mechanism).
 3. **`LIMIT` pushdown** (`queryParamPushdown.top`) on the unpaged reads only: `dns.records.list` (`limit`), `registration.suggestions.list` (`limit`), `registration.suggestions_v3.list` (`pageSize`). Pushing `LIMIT` on a paged list shrinks every page and the pagination loop then walks the whole collection in tiny pages (measured: 34 s for `LIMIT 3` over 185 domains vs 5 s unpushed), so the paged lists keep the client-side `LIMIT`.
-4. **Array request bodies.** The six wrapped operations get `request.transform` (`golang_template_json_v0.3.0`) emitting the wrapper property alone, whether it arrives as the caller's JSON string or an already parsed array.
+4. **Array and boolean request bodies.** The eight wrapped operations get `request.transform` (`golang_template_json_v0.3.0`) emitting the wrapper property alone, whether it arrives as the caller's JSON string or an already parsed array.
 5. **`request.nativeCasing: camel`** on all 67 methods, and a title and description on every resource naming the API version behind it.
 
 ### Authentication
@@ -186,7 +187,7 @@ Four layers, in order. `make test` runs the first three (no credentials); the fo
 make test-offline          # node tests/offline_validation.mjs
 ```
 
-`SHOW SERVICES` / `SHOW RESOURCES` / `SHOW METHODS` and `DESCRIBE` against the local file registry: the four services and 28 resources, the verb mapping and method order on `domains.domains`, `customer_id` required only when `GODADDY_CUSTOMER_ID` is unset, the `domain_name` alias, the snake_case columns, the pagination and pushdown configuration, the array-body transforms, and that no `x-ext` refs or `customerId` parameters survive. 29 checks.
+`SHOW SERVICES` / `SHOW RESOURCES` / `SHOW METHODS` and `DESCRIBE` against the local file registry: the four services and 31 resources, the verb mapping and method order on `domains.domains`, `customer_id` required only when `GODADDY_CUSTOMER_ID` is unset, the `domain_name` alias, the snake_case columns, the pagination and pushdown configuration, the array-body transforms, and that no `x-ext` refs or `customerId` parameters survive. 29 checks.
 
 ### Integration tests (mock GoDaddy API - no credentials)
 
@@ -202,7 +203,7 @@ Runs the provider against an in-process mock of the GoDaddy API ([tests/integrat
 make test-meta             # start-server / test-meta-routes -- godaddy / stop-server
 ```
 
-Walks every service, resource and method over a local wire server: 4 services, 28 resources, 67 methods, 26 selectable, 5 write-only resources, no failures.
+Walks every service, resource and method over a local wire server: 4 services, 31 resources, 73 methods, 28 selectable, 6 write-only resources, no failures.
 
 ### Smoke tests (live)
 

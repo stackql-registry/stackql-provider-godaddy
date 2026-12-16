@@ -70,6 +70,14 @@ const RULES = [
   ['domains', 'get', '/v3/domains/domain-names/{domain_name}', 'domains_v3', 'get', 'select', ''],
   ['domains', 'put', '/v3/domains/domain-names/{domain_name}/nameservers', 'domains_v3', 'update_nameservers', 'exec', ''],
   ['domains', 'get', '/v3/domains/operations/{operationId}', 'operations_v3', 'get', 'select', ''],
+  // added upstream 2026-12: the two settings take a bare boolean body
+  // (wrapped / unwrapped like the bare-array bodies, see ARRAY_BODY_RULES),
+  // and renewal follows the registration quote-then-commit model
+  ['domains', 'post', '/v3/domains/domain-names/{domain_name}/auto-renew', 'domains_v3', 'set_auto_renew', 'exec', ''],
+  ['domains', 'post', '/v3/domains/domain-names/{domain_name}/transfer-lock', 'domains_v3', 'set_transfer_lock', 'exec', ''],
+  ['domains', 'post', '/v3/domains/renewal-quotes', 'renewal_quotes_v3', 'create', 'insert', ''],
+  ['domains', 'post', '/v3/domains/renewals', 'renewals_v3', 'create', 'insert', ''],
+  ['domains', 'get', '/v3/domains/renewals/{renewalId}', 'renewals_v3', 'get', 'select', ''],
   // ------------------------------------------------------------ dns v1
   ['dns', 'get', '/v1/domains/{domain}/records/{type}/{name}', 'records', 'list', 'select', ''],
   ['dns', 'put', '/v1/domains/{domain}/records', 'records', 'replace_all', 'exec', ''],
@@ -108,6 +116,7 @@ const RULES = [
   ['registration', 'post', '/v3/domains/registration-quotes', 'registration_quotes_v3', 'create', 'insert', ''],
   ['registration', 'post', '/v3/domains/registrations', 'registrations_v3', 'create', 'insert', ''],
   ['registration', 'get', '/v3/domains/registrations/{registrationId}', 'registrations_v3', 'get', 'select', ''],
+  ['registration', 'get', '/v3/domains/profile-schemas/{tld}', 'profile_schemas_v3', 'get', 'select', ''],
   // ------------------------------------------------------------ transfers v1
   ['transfers', 'post', '/v1/domains/{domain}/transfer', 'transfers', 'transfer_in', 'exec', ''],
   // ------------------------------------------------------------ transfers v2

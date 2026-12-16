@@ -11,13 +11,13 @@
     { "pathRegex": "^/v2/customers/\\{customerId\\}/domains/(\\{domain\\}|notifications)", "service": "domains" },
     { "pathRegex": "^/v2/domains/usage/", "service": "domains" },
     { "pathRegex": "^/v3/domains/zones/", "service": "dns" },
-    { "pathRegex": "^/v3/domains/(suggestions|check-availability|registration-quotes|registrations)", "service": "registration" },
-    { "pathRegex": "^/v3/domains/(domain-names|operations)", "service": "domains" }
+    { "pathRegex": "^/v3/domains/(suggestions|check-availability|registration-quotes|registrations|profile-schemas)", "service": "registration" },
+    { "pathRegex": "^/v3/domains/(domain-names|operations|renewal-quotes|renewals)", "service": "domains" }
   ],
   "services": {
     "domains": {
       "title": "Domains",
-      "description": "Registered domain inventory, settings and lifecycle: domain details, contacts, nameservers, renewal, cancellation, registrant changes, privacy forwarding, pending actions and notifications (Domains v1 and v2), the v3 domain list and asynchronous operations, and monthly API usage."
+      "description": "Registered domain inventory, settings and lifecycle: domain details, contacts, nameservers, renewal, cancellation, registrant changes, privacy forwarding, pending actions and notifications (Domains v1 and v2), the v3 domain list, auto-renew and transfer-lock settings, renewal quotes, renewals and asynchronous operations, and monthly API usage."
     },
     "dns": {
       "title": "DNS",
@@ -25,7 +25,7 @@
     },
     "registration": {
       "title": "Registration",
-      "description": "Finding and registering domains: availability checks, suggestions, TLDs, legal agreements, purchase schemas and validation (Domains v1), asynchronous registration (Domains v2), and the quote-then-register model with registration status (Domains v3)."
+      "description": "Finding and registering domains: availability checks, suggestions, TLDs, legal agreements, purchase schemas and validation (Domains v1), asynchronous registration (Domains v2), and the quote-then-register model with registration status and the per-TLD registration profile schemas (Domains v3)."
     },
     "transfers": {
       "title": "Transfers",

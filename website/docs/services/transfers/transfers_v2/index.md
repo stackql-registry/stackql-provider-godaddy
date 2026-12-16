@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage godaddy resources using SQL
+description: "GoDaddy Domains v2 API, scoped to a customer: customer_id is resolved from the GODADDY_CUSTOMER_ID environment variable when set, otherwise it is a required..."
 custom_edit_url: null
 image: /img/stackql-godaddy-provider-featured-image.png
 ---

@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage godaddy resources using SQL
+description: "GoDaddy Domains v3 API (Personal Access Token only)."
 custom_edit_url: null
 image: /img/stackql-godaddy-provider-featured-image.png
 ---
@@ -55,7 +55,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="insert" /></td>
     <td><a href="#parameter-domain"><code>domain</code></a></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a>, <a href="#parameter-isc_code"><code>isc_code</code></a></td>
-    <td>Prices the registration, resolves contact and preference settings,<br />returns required legal agreements, and mints a single-use quoteToken<br />with a 10-minute TTL. Free and read-only; safe to call speculatively.<br /><br />When the domain is unavailable, `available: false` is returned with<br />no quoteToken — this is a valid non-error response.<br /><br />When required contact fields are missing, a `422` is returned with<br />field-level details so the agent can collect the missing data and re-quote.<br /><br />May pass `iscCode` to lock pricing at applicable rates;<br />the same value must be supplied on /registrations if provided here.<br />The `period` supplied here must be re-supplied on /registrations;<br />a mismatch returns `quote_mismatch`.<br />If `profile` or `profileId` is supplied here, the same value must be<br />re-supplied on /registrations; a mismatch returns `quote_mismatch`.<br /><br />**PREMIUM domains:** when the quoted domain has inventory `PREMIUM`,<br />the response includes a `fees` array containing a<br />`ONE_TIME_PREMIUM_DOMAIN_PURCHASE` entry. The execute request must<br />echo this array verbatim in `consent.acknowledgedFees` to confirm<br />the customer accepted the specific charge before the irreversible<br />purchase proceeds.<br /></td>
+    <td>Prices the registration, resolves contact settings, and returns required legal agreements alongside a single-use quoteToken (10-minute TTL). The quoted price excludes taxes and fees. Free and read-only; safe to call speculatively. Returns 422 with field-level detail when required contacts are missing.</td>
 </tr>
 </tbody>
 </table>
@@ -97,7 +97,7 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 >
 <TabItem value="create">
 
-Prices the registration, resolves contact and preference settings,<br />returns required legal agreements, and mints a single-use quoteToken<br />with a 10-minute TTL. Free and read-only; safe to call speculatively.<br /><br />When the domain is unavailable, `available: false` is returned with<br />no quoteToken — this is a valid non-error response.<br /><br />When required contact fields are missing, a `422` is returned with<br />field-level details so the agent can collect the missing data and re-quote.<br /><br />May pass `iscCode` to lock pricing at applicable rates;<br />the same value must be supplied on /registrations if provided here.<br />The `period` supplied here must be re-supplied on /registrations;<br />a mismatch returns `quote_mismatch`.<br />If `profile` or `profileId` is supplied here, the same value must be<br />re-supplied on /registrations; a mismatch returns `quote_mismatch`.<br /><br />**PREMIUM domains:** when the quoted domain has inventory `PREMIUM`,<br />the response includes a `fees` array containing a<br />`ONE_TIME_PREMIUM_DOMAIN_PURCHASE` entry. The execute request must<br />echo this array verbatim in `consent.acknowledgedFees` to confirm<br />the customer accepted the specific charge before the irreversible<br />purchase proceeds.<br />
+Prices the registration, resolves contact settings, and returns required legal agreements alongside a single-use quoteToken (10-minute TTL). The quoted price excludes taxes and fees. Free and read-only; safe to call speculatively. Returns 422 with field-level detail when required contacts are missing.
 
 ```sql
 INSERT INTO godaddy.registration.registration_quotes_v3 (

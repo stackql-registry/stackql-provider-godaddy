@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage godaddy resources using SQL
+description: "Query, deploy and manage godaddy registration resources using SQL"
 custom_edit_url: null
 image: /img/stackql-godaddy-provider-featured-image.png
 ---
@@ -18,7 +18,7 @@ registration service documentation.
 
 :::info[Service Summary]
 
-total resources: __12__  
+total resources: __13__  
 
 :::
 
@@ -28,6 +28,7 @@ total resources: __12__
 <a href="/services/registration/agreements/">agreements</a><br />
 <a href="/services/registration/availability/">availability</a><br />
 <a href="/services/registration/availability_v3/">availability_v3</a><br />
+<a href="/services/registration/profile_schemas_v3/">profile_schemas_v3</a><br />
 <a href="/services/registration/purchase_schemas/">purchase_schemas</a><br />
 <a href="/services/registration/purchases/">purchases</a><br />
 <a href="/services/registration/registration_quotes_v3/">registration_quotes_v3</a>

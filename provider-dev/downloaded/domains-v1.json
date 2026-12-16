@@ -872,7 +872,7 @@
           }
         },
         "operationId": "getAgreement",
-        "summary": "Retrieve the legal agreement(s) required to purchase the specified TLD and add-ons",
+        "summary": "Get required legal agreements for a TLD",
         "description": "Returns the TLD-specific legal agreements that must be accepted before purchase or transfer. The agreementKeys from this response are required in the consent object."
       }
     },
@@ -1131,7 +1131,7 @@
           }
         },
         "operationId": "available",
-        "summary": "Determine whether or not the specified domain is available for purchase",
+        "summary": "Check availability of a domain",
         "description": "Checks whether a single domain is available to register and returns the current price in currency-micro-unit format. The definitive flag indicates whether the result came from a live registry query."
       },
       "post": {
@@ -1432,7 +1432,7 @@
           }
         },
         "operationId": "availableBulk",
-        "summary": "Determine whether or not the specified domains are available for purchase",
+        "summary": "Check availability of multiple domains",
         "description": "Checks availability for multiple domains in a single request. Returns an array of availability and pricing results, one per domain queried."
       }
     },
@@ -1603,9 +1603,9 @@
             }
           }
         },
-        "description": "All contacts specified in request will be validated against all domains specified in \"domains\". As an alternative, you can also pass in tlds, with the exception of `uk`, which requires full domain names",
+        "description": "Validates contact information against the domain-level rules for each domain in the domains list. Pass tlds as an alternative, except for .uk domains which require full domain names.",
         "operationId": "ContactsValidate",
-        "summary": "Validate the request body using the Domain Contact Validation Schema for specified domains."
+        "summary": "Validate a domain contact request body"
       }
     },
     "/v1/domains/purchase": {
@@ -2133,7 +2133,7 @@
           }
         },
         "operationId": "schema",
-        "summary": "Retrieve the schema to be submitted when registering a Domain for the specified TLD",
+        "summary": "Get the registration schema for a TLD",
         "description": "Returns the JSON schema for the domain purchase request body for the specified TLD. Fetch before purchasing to identify required fields and TLD-specific constraints."
       }
     },
@@ -2361,7 +2361,7 @@
           }
         },
         "operationId": "validate",
-        "summary": "Validate the request body using the Domain Purchase Schema for the specified TLD",
+        "summary": "Validate a domain purchase request body",
         "description": "Validates a purchase request body against the TLD schema with no side effects and no charge. Returns 200 on success."
       }
     },
@@ -3020,7 +3020,7 @@
           }
         },
         "operationId": "suggest",
-        "summary": "Suggest alternate Domain names based on a seed Domain, a set of keywords, or the shopper's purchase history",
+        "summary": "Suggest alternate domain names",
         "description": "Returns domain name suggestions based on a seed domain, keywords, or purchase history. Useful for presenting alternatives when a desired domain is unavailable."
       }
     },
@@ -5319,7 +5319,7 @@
           }
         },
         "operationId": "recordGet",
-        "summary": "Retrieve DNS Records for the specified Domain, optionally with the specified Type and/or Name",
+        "summary": "List DNS records for a domain",
         "description": "Returns DNS records for the domain. Optionally filter by record type and name. Returns an array of DNSRecord objects."
       },
       "put": {
@@ -5651,7 +5651,7 @@
           }
         },
         "operationId": "recordReplaceTypeName",
-        "summary": "Replace all DNS Records for the specified Domain with the specified Type and Name",
+        "summary": "Replace DNS records by type and name",
         "description": "Replaces all DNS records of the specified type and name. All other records are preserved. Returns 204 No Content."
       },
       "delete": {
@@ -5981,7 +5981,7 @@
           }
         },
         "operationId": "recordDeleteTypeName",
-        "summary": "Delete all DNS Records for the specified Domain with the specified Type and Name",
+        "summary": "Delete DNS records by type and name",
         "description": "Deletes all DNS records matching the specified type and name. All other records are preserved. Returns 204 No Content."
       }
     },
@@ -6306,7 +6306,7 @@
           }
         },
         "operationId": "recordReplaceType",
-        "summary": "Replace all DNS Records for the specified Domain with the specified Type",
+        "summary": "Replace DNS records by type",
         "description": "Replaces all DNS records of the specified type across all names. Records of other types are preserved. Returns 204 No Content."
       }
     },

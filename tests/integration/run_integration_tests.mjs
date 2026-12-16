@@ -149,7 +149,8 @@ try {
   reqs = reqsSince(n);
   check('WHERE customer_id overrides GODADDY_CUSTOMER_ID (mock answers 403 for it)', reqs[0]?.path === '/v2/customers/other-customer/domains/alpha.example/actions' && /403|ACCESS_DENIED/.test(r.stderr + r.raw), `${reqs[0]?.path} ${(r.stderr + r.raw).slice(0, 120)}`);
   r = await runSql(registry, "SELECT type FROM godaddy.domains.actions_v2 WHERE domain = 'alpha.example'", { GODADDY_CUSTOMER_ID: undefined });
-  check('unset GODADDY_CUSTOMER_ID and no WHERE customer_id fails (no viable server for the customer template)', r.rows.length === 0 && /matching operation|required|viable servers/i.test(r.stderr + r.raw), (r.stderr + r.raw).slice(0, 160));
+  // stackql v1.x (omnisdk) words it 'server variable "customer_id" requires an input or its declared environment configuration'
+  check('unset GODADDY_CUSTOMER_ID and no WHERE customer_id fails (no viable server for the customer template)', r.rows.length === 0 && /matching operation|required|requires an input|viable servers/i.test(r.stderr + r.raw), (r.stderr + r.raw).slice(0, 160));
   n = since();
   r = await runSql(registry, "SELECT yyyymm, total FROM godaddy.domains.api_usage_v2 WHERE yyyymm = '2026-09'", { GODADDY_CUSTOMER_ID: undefined });
   reqs = reqsSince(n);
