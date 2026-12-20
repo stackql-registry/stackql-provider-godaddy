@@ -46,16 +46,17 @@ Engine: CI installs the latest stackql (v1.2.1028), whose engine is omnisdk (it 
 
 - `SHOW INSERT` and `SHOW METHODS` name request body fields with the `data__` prefix (`data__ttl`); path and query parameters keep their plain names, and `INSERT` still takes the plain names. This is deliberate (stackql's own `SHOW INSERT` fixtures use it). The `records_v3` offline expectation was updated.
 - The error for an unset `GODADDY_CUSTOMER_ID` with no `WHERE customer_id` now reads `server variable "customer_id" requires an input or its declared environment configuration`. The integration check accepts the new wording; the behaviour (no request sent, an error) is unchanged.
-- Regression, pagination: the v1 `marker` token (`$[-1:].domain`) and the v3 `links[rel=next]` token (`$.links[?(@.rel=="next")].href`) evaluate to empty, so only the first page is read and rows are missing. Six integration checks fail. Left failing and reported; the pagination configuration is unchanged.
-- Regression, request bodies by reference: a `requestBody` given as `$ref: '#/components/requestBodies/...'` is treated as no body. `SHOW INSERT INTO godaddy.registration.purchases` is empty (one offline check fails) and seven methods cannot send their body: `purchases.create`, `purchases.validate`, `registrations_v2.create`, `registrations_v2.validate`, `transfers_v2.transfer_in`, `transfers_v2.accept_transfer_in`, `transfers_v2.retry_transfer_in`. Left failing and reported; the vendor reference is kept as published.
+- Pagination: on v1.2.1028 the v1 `marker` token (`$[-1:].domain`) and the v3 `links[rel=next]` token (`$.links[?(@.rel=="next")].href`) evaluated to empty, so only the first page was read. Fixed in omnisdk (#86); the pagination configuration is unchanged.
+- Request bodies by reference: on v1.2.1028 a `requestBody` given as `$ref: '#/components/requestBodies/...'` was treated as no body, so seven methods could not send theirs (`purchases.create`, `purchases.validate`, `registrations_v2.create`, `registrations_v2.validate`, `transfers_v2.transfer_in`, `transfers_v2.accept_transfer_in`, `transfers_v2.retry_transfer_in`). Fixed in omnisdk (#87); the vendor reference is kept as published. The `purchases` offline expectation uses the `data__` names.
+- CI needs the first stackql release after v1.2.1028.
 
-Test results with stackql v1.2.1028. Before the refresh, CI stopped at the offline step; the later layers were run locally where shown.
+Test results. "Before" and "v1.2.1028" were run on 2026-12-16; "Current" is a build of stackql main at 796cd6f (omnisdk v0.1.16-beta20) plus stackql PR #1005, run on 2026-12-20. Before the refresh, CI stopped at the offline step; the later layers were run locally where shown.
 
-| Layer | Before (2026-09-16 pin, provider-utils 0.7.12) | After |
-|---|---|---|
-| Pin check (`make fetch-spec`) | drift on v1 and v3 (a warning in CI) | pass |
-| Build and generation drift | - | pass, a rebuild is byte-identical |
-| `make test-offline` | 27 of 29 (`records_v3` `data__` names, `purchases` body) | 28 of 29 (`purchases` body) |
-| `make test-integration` | 21 of 28 (six pagination checks, the `customer_id` wording) | 22 of 28 (six pagination checks) |
-| `make test-meta` | not run | pass: 4 services, 31 resources, 73 methods, 28 selectable |
-| `make docs` | not run | pass |
+| Layer | Before (2026-09-16 pin, provider-utils 0.7.12) | After, v1.2.1028 | Current |
+|---|---|---|---|
+| Pin check (`make fetch-spec`) | drift on v1 and v3 (a warning in CI) | pass | pass |
+| Build and generation drift | - | pass, a rebuild is byte-identical | pass |
+| `make test-offline` | 27 of 29 (`records_v3` `data__` names, `purchases` body) | 28 of 29 (`purchases` body) | 29 of 29 |
+| `make test-integration` | 21 of 28 (six pagination checks, the `customer_id` wording) | 22 of 28 (six pagination checks) | 28 of 28 |
+| `make test-meta` | not run | pass: 4 services, 31 resources, 73 methods, 28 selectable | pass |
+| `make docs` | not run | pass | pass |

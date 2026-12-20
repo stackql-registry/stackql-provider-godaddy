@@ -120,7 +120,7 @@ check('DESCRIBE dns.records_v3: record_id/name/type/data/ttl', ['record_id', 'na
 r = await runSql('SHOW INSERT INTO godaddy.dns.records_v3');
 check('SHOW INSERT dns.records_v3 lists zone and the record body fields', /\bzone\b/.test(r.stdout) && /\bdata__ttl\b/.test(r.stdout) && /\bdata__data\b/.test(r.stdout), r.stderr || r.stdout.slice(0, 200));
 r = await runSql('SHOW INSERT INTO godaddy.registration.purchases');
-check('SHOW INSERT registration.purchases (v1 purchase body)', /\bdomain\b/.test(r.stdout) && /consent/.test(r.stdout), r.stderr || r.stdout.slice(0, 200));
+check('SHOW INSERT registration.purchases (v1 purchase body)', /\bdata__domain\b/.test(r.stdout) && /\bdata__consent\b/.test(r.stdout), r.stderr || r.stdout.slice(0, 200));
 
 // Generated document assertions (pagination, objectKey, nativeCasing, v2 server template)
 const domainsDoc = yaml.load(fs.readFileSync(path.join(servicesDir, 'domains.yaml'), 'utf8'));
