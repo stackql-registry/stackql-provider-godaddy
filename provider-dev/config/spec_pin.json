@@ -8,9 +8,9 @@
       "openapi": "3.1.1",
       "paths": 17,
       "operations": 23,
-      "sha256": "2fa1a61dc61fa5a460d10a84a8948060517c6f90332bd277f62d0422915587aa",
-      "bytes": 339286,
-      "fetched": "2026-09-16"
+      "sha256": "3d09fb52e7731fa57ba60daabf2ba09613310638024a61bc0e7a2f77df0fe7cd",
+      "bytes": 338729,
+      "fetched": "2026-12-16"
     },
     "domains-v2": {
       "url": "https://developer.godaddy.com/openapi/domains-v2.json",
@@ -22,7 +22,7 @@
       "operations": 30,
       "sha256": "18761574474f6fe62a8e96c9e5c71090b24b0b913bf30ed872f60139f89dfc77",
       "bytes": 224966,
-      "fetched": "2026-09-16"
+      "fetched": "2026-12-16"
     },
     "domains-v3": {
       "url": "https://developer.godaddy.com/openapi/domains-v3.json",
@@ -30,11 +30,11 @@
       "title": "Domain Lifecycle Management API",
       "spec_version": "3.1.0",
       "openapi": "3.1.0",
-      "paths": 12,
-      "operations": 14,
-      "sha256": "dc25af4f579d387f5a1e4323230cd027cbdfcda47d3784420c65e7c731c6fffb",
-      "bytes": 148743,
-      "fetched": "2026-09-16"
+      "paths": 18,
+      "operations": 20,
+      "sha256": "a251c228f425f7e999bda78cb752da66c54e5a017e81bc01c5074d3d059c3ccd",
+      "bytes": 225339,
+      "fetched": "2026-12-16"
     }
   }
 }

@@ -12,7 +12,7 @@
 //    when it is set (a WHERE customer_id value still wins); unset, customer_id
 //    is a required parameter on those methods. It has to be applied here
 //    because the normalize step strips path-level servers from
-//    provider-dev/source. any-sdk resolves servers operation -> path item ->
+//    provider-dev/source. stackql resolves servers operation -> path item ->
 //    document, so the override applies to the v2 operations only.
 //
 // 2. Pagination. Three collection reads page, each in its own style:
@@ -79,10 +79,10 @@ const TOP_PUSHDOWN = {
   'registration.yaml': { suggestions: { list: { paramName: 'limit' } }, suggestions_v3: { list: { paramName: 'pageSize', maxValue: 100 } } }
 };
 
-// Request transform for the wrapped bare-array bodies (see
+// Request transform for the wrapped bare-array and bare-boolean bodies (see
 // ARRAY_BODY_RULES): the wrapper property is emitted alone on the wire.
-// The attribute arrives either as the user's JSON string or as an already
-// parsed array, so both are handled.
+// The attribute arrives either as the user's string ('[...]', 'true') or as
+// an already parsed value, so both are handled.
 function arrayBodyTransform(property) {
   return {
     type: 'golang_template_json_v0.3.0',
@@ -144,7 +144,7 @@ for (const f of fs.readdirSync(servicesDir).filter((x) => x.endsWith('.yaml')).s
     }
   }
 
-  // 2c. bare-array request bodies: the wrapper property is unwrapped on the wire
+  // 2c. bare-array and bare-boolean request bodies: the wrapper property is unwrapped on the wire
   const markerByRef = new Map();
   for (const [p, item] of Object.entries(doc.paths || {})) {
     for (const verb of HTTP_VERBS) {
@@ -168,7 +168,7 @@ for (const f of fs.readdirSync(servicesDir).filter((x) => x.endsWith('.yaml')).s
     }
   }
   if (markerByRef.size > 0) errors.push(`${f}: array-body operations without a resource method: ${[...markerByRef.keys()].join(', ')}`);
-  if (transformed) summary.push(`${f}: request transform on ${transformed} array-body method(s)`);
+  if (transformed) summary.push(`${f}: request transform on ${transformed} wrapped-body method(s)`);
 
   // 3. nativeCasing, 4. titles and descriptions
   let cased = 0;

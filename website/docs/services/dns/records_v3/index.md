@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage godaddy resources using SQL
+description: "GoDaddy Domains v3 API (Personal Access Token only)."
 custom_edit_url: null
 image: /img/stackql-godaddy-provider-featured-image.png
 ---
@@ -136,7 +136,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="select" /></td>
     <td><a href="#parameter-zone"><code>zone</code></a></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a>, <a href="#parameter-page"><code>page</code></a>, <a href="#parameter-page_size"><code>page_size</code></a>, <a href="#parameter-total_required"><code>total_required</code></a>, <a href="#parameter-fields"><code>fields</code></a>, <a href="#parameter-type"><code>type</code></a>, <a href="#parameter-name"><code>name</code></a></td>
-    <td>Returns a paginated collection of DNS resource records for the<br />specified zone. Supports filtering by record type and host name,<br />field projection, and page-based pagination.<br /><br />Pagination uses page (1-based) and pageSize query parameters.<br />Pass totalRequired=true to include totalItems and totalPages when<br />at least one record matches; both are omitted for empty result<br />sets. Defaults to false to avoid count-query overhead.<br /><br />Filter parameters are combined with logical AND. Pagination links<br />in the response preserve active filter, pagination, and<br />field-projection parameters.<br /><br />sortBy and sortOrder are not supported. Results are always<br />returned in canonical zone-file order: resource record type (IANA<br />RR type number ascending — e.g. A before NS before CNAME), then<br />name, then data. This matches authoritative DNS ordering and is<br />not client-configurable.<br /></td>
+    <td>Returns a paginated collection of DNS records for the zone. Supports filtering by record type and name (combined with AND), field projection, and page-based pagination. Pass totalRequired=true to include totalItems and totalPages in the response.</td>
 </tr>
 <tr>
     <td><a href="#create"><CopyableCode code="create" /></a></td>
@@ -150,14 +150,14 @@ The following methods are available for this resource:
     <td><CopyableCode code="update" /></td>
     <td><a href="#parameter-zone"><code>zone</code></a>, <a href="#parameter-record_id"><code>record_id</code></a>, <a href="#parameter-name"><code>name</code></a>, <a href="#parameter-type"><code>type</code></a>, <a href="#parameter-data"><code>data</code></a>, <a href="#parameter-ttl"><code>ttl</code></a></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a></td>
-    <td>Fully replaces an existing DNS resource record identified by<br />recordId within the zone. All writable fields (name, type, data,<br />ttl) must be supplied; partial updates are not supported on this<br />endpoint. Changes are applied synchronously.<br /><br />GoDaddy-managed system records (SOA and NS) are read-only. When<br />recordId refers to such a record, the request fails with<br />`409 Conflict` — the record exists but cannot be modified.<br /></td>
+    <td>Fully replaces an existing DNS record identified by recordId. All writable fields (name, type, data, ttl) must be supplied; partial updates are not supported. Changes are applied synchronously. GoDaddy-managed records (SOA, NS) are read-only and return 409 when targeted.</td>
 </tr>
 <tr>
     <td><a href="#delete"><CopyableCode code="delete" /></a></td>
     <td><CopyableCode code="delete" /></td>
     <td><a href="#parameter-zone"><code>zone</code></a>, <a href="#parameter-record_id"><code>record_id</code></a></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a></td>
-    <td>Permanently removes a DNS resource record from the zone. The<br />recordId must refer to an existing record within the specified<br />zone. Changes are applied synchronously.<br /><br />GoDaddy-managed system records (SOA and NS) are read-only. When<br />recordId refers to such a record, the request fails with<br />`409 Conflict` — the record exists but cannot be deleted.<br /></td>
+    <td>Permanently removes a DNS record from the zone. The recordId must refer to an existing record in the specified zone. Changes are applied synchronously. GoDaddy-managed records (SOA, NS) are read-only and return 409 when targeted.</td>
 </tr>
 </tbody>
 </table>
@@ -233,7 +233,7 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 >
 <TabItem value="list">
 
-Returns a paginated collection of DNS resource records for the<br />specified zone. Supports filtering by record type and host name,<br />field projection, and page-based pagination.<br /><br />Pagination uses page (1-based) and pageSize query parameters.<br />Pass totalRequired=true to include totalItems and totalPages when<br />at least one record matches; both are omitted for empty result<br />sets. Defaults to false to avoid count-query overhead.<br /><br />Filter parameters are combined with logical AND. Pagination links<br />in the response preserve active filter, pagination, and<br />field-projection parameters.<br /><br />sortBy and sortOrder are not supported. Results are always<br />returned in canonical zone-file order: resource record type (IANA<br />RR type number ascending — e.g. A before NS before CNAME), then<br />name, then data. This matches authoritative DNS ordering and is<br />not client-configurable.<br />
+Returns a paginated collection of DNS records for the zone. Supports filtering by record type and name (combined with AND), field projection, and page-based pagination. Pass totalRequired=true to include totalItems and totalPages in the response.
 
 ```sql
 SELECT
@@ -396,7 +396,7 @@ weight
 >
 <TabItem value="replace">
 
-Fully replaces an existing DNS resource record identified by<br />recordId within the zone. All writable fields (name, type, data,<br />ttl) must be supplied; partial updates are not supported on this<br />endpoint. Changes are applied synchronously.<br /><br />GoDaddy-managed system records (SOA and NS) are read-only. When<br />recordId refers to such a record, the request fails with<br />`409 Conflict` — the record exists but cannot be modified.<br />
+Fully replaces an existing DNS record identified by recordId. All writable fields (name, type, data, ttl) must be supplied; partial updates are not supported. Changes are applied synchronously. GoDaddy-managed records (SOA, NS) are read-only and return 409 when targeted.
 
 ```sql
 UPDATE godaddy.dns.records_v3
@@ -448,7 +448,7 @@ weight;
 >
 <TabItem value="delete">
 
-Permanently removes a DNS resource record from the zone. The<br />recordId must refer to an existing record within the specified<br />zone. Changes are applied synchronously.<br /><br />GoDaddy-managed system records (SOA and NS) are read-only. When<br />recordId refers to such a record, the request fails with<br />`409 Conflict` — the record exists but cannot be deleted.<br />
+Permanently removes a DNS record from the zone. The recordId must refer to an existing record in the specified zone. Changes are applied synchronously. GoDaddy-managed records (SOA, NS) are read-only and return 409 when targeted.
 
 ```sql
 DELETE FROM godaddy.dns.records_v3

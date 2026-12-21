@@ -59,8 +59,8 @@ function check(name, cond, note = '') {
 const EXPECTED_SERVICES = ['dns', 'domains', 'registration', 'transfers'];
 const EXPECTED_RESOURCES = {
   dns: ['forwards_v2', 'records', 'records_v3'],
-  domains: ['actions_v2', 'api_usage_v2', 'domains', 'domains_v2', 'domains_v3', 'notification_opt_ins_v2', 'notification_schemas_v2', 'notifications_v2', 'operations_v3', 'privacy_forwarding_v2', 'registrant_changes_v2'],
-  registration: ['agreements', 'availability', 'availability_v3', 'purchase_schemas', 'purchases', 'registration_quotes_v3', 'registration_schemas_v2', 'registrations_v2', 'registrations_v3', 'suggestions', 'suggestions_v3', 'tlds'],
+  domains: ['actions_v2', 'api_usage_v2', 'domains', 'domains_v2', 'domains_v3', 'notification_opt_ins_v2', 'notification_schemas_v2', 'notifications_v2', 'operations_v3', 'privacy_forwarding_v2', 'registrant_changes_v2', 'renewal_quotes_v3', 'renewals_v3'],
+  registration: ['agreements', 'availability', 'availability_v3', 'profile_schemas_v3', 'purchase_schemas', 'purchases', 'registration_quotes_v3', 'registration_schemas_v2', 'registrations_v2', 'registrations_v3', 'suggestions', 'suggestions_v3', 'tlds'],
   transfers: ['transfers', 'transfers_v2']
 };
 
@@ -113,10 +113,14 @@ check('DESCRIBE domains.domains: snake_case columns', ['domain', 'domain_id', 'n
 r = await runSql('DESCRIBE godaddy.dns.records_v3');
 cols = r.rows.map((x) => x.name);
 check('DESCRIBE dns.records_v3: record_id/name/type/data/ttl', ['record_id', 'name', 'type', 'data', 'ttl'].every((c) => cols.includes(c)), r.stderr || JSON.stringify(cols));
+// Since stackql v1.0 (omnisdk) SHOW INSERT names request body fields with the
+// data__ prefix (data__ttl), the form stackql's own SHOW INSERT fixtures use;
+// path and query parameters keep their plain names. INSERT still takes the
+// plain names (covered by the integration suite).
 r = await runSql('SHOW INSERT INTO godaddy.dns.records_v3');
-check('SHOW INSERT dns.records_v3 lists zone and the record body fields', /zone/.test(r.stdout) && /\bttl\b/.test(r.stdout) && /\bdata\b/.test(r.stdout), r.stderr || r.stdout.slice(0, 200));
+check('SHOW INSERT dns.records_v3 lists zone and the record body fields', /\bzone\b/.test(r.stdout) && /\bdata__ttl\b/.test(r.stdout) && /\bdata__data\b/.test(r.stdout), r.stderr || r.stdout.slice(0, 200));
 r = await runSql('SHOW INSERT INTO godaddy.registration.purchases');
-check('SHOW INSERT registration.purchases (v1 purchase body)', /\bdomain\b/.test(r.stdout) && /consent/.test(r.stdout), r.stderr || r.stdout.slice(0, 200));
+check('SHOW INSERT registration.purchases (v1 purchase body)', /\bdata__domain\b/.test(r.stdout) && /\bdata__consent\b/.test(r.stdout), r.stderr || r.stdout.slice(0, 200));
 
 // Generated document assertions (pagination, objectKey, nativeCasing, v2 server template)
 const domainsDoc = yaml.load(fs.readFileSync(path.join(servicesDir, 'domains.yaml'), 'utf8'));

@@ -9,7 +9,7 @@ keywords:
   - infrastructure-as-code
   - configuration-as-data
   - cloud inventory
-description: Query, deploy and manage godaddy resources using SQL
+description: "GoDaddy Domains v3 API (Personal Access Token only)."
 custom_edit_url: null
 image: /img/stackql-godaddy-provider-featured-image.png
 ---
@@ -91,7 +91,7 @@ The following methods are available for this resource:
     <td><CopyableCode code="select" /></td>
     <td></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a>, <a href="#parameter-query"><code>query</code></a>, <a href="#parameter-tlds"><code>tlds</code></a>, <a href="#parameter-length_max"><code>length_max</code></a>, <a href="#parameter-length_min"><code>length_min</code></a>, <a href="#parameter-page_size"><code>page_size</code></a>, <a href="#parameter-sources"><code>sources</code></a></td>
-    <td>Returns available domain name suggestions for a natural-language query<br />or keyword set. All results are available (available-only contract).<br />Prices are indicative; the authoritative price and availability check<br />is at quote time.<br /></td>
+    <td>Returns available domain name suggestions for a natural-language query<br />or keyword set. All results are available (available-only contract).<br />Prices are indicative and exclude taxes and fees; the authoritative<br />price and availability check is at quote time.<br /></td>
 </tr>
 </tbody>
 </table>
@@ -157,7 +157,7 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 >
 <TabItem value="list">
 
-Returns available domain name suggestions for a natural-language query<br />or keyword set. All results are available (available-only contract).<br />Prices are indicative; the authoritative price and availability check<br />is at quote time.<br />
+Returns available domain name suggestions for a natural-language query<br />or keyword set. All results are available (available-only contract).<br />Prices are indicative and exclude taxes and fees; the authoritative<br />price and availability check is at quote time.<br />
 
 ```sql
 SELECT

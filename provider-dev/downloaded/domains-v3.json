@@ -4,7 +4,7 @@
     "title": "Domain Lifecycle Management API",
     "version": "3.1.0",
     "x-visibility": "public",
-    "description": "The GoDaddy Domain Lifecycle Management API provides comprehensive capabilities\nfor discovering, registering, managing, renewing, transferring, and reselling\ndomain names. This is major version 3, designed for agent-first interactions\nwhile remaining fully usable by direct API clients and resellers.\n\n## Namespace\n\nAll paths are under `/v3/domains/`. The namespace is `domains` (the business capability);\nthe core entity collection is `/domain-names`.\n\n## Key Conventions\n\n**Quote/execute for commercial operations.** Every commercial mutation (register,\nrenew, transfer) requires a `quoteToken` minted by the corresponding quote\ncollection endpoint. Execution without a prior quote is structurally impossible.\nThe token locks the price, resolved settings, and required legal agreements for a\n10-minute TTL. Quote calls are free, read-only, and safe to call speculatively.\n\n**Async commercial operations.** `POST /registrations`, `POST /renewals`, and\n`POST /transfers` each return `202 Accepted` with the concrete entity body\n(`Registration`, `Renewal`, or `Transfer`) and a `Location` header. Poll\n`links[rel=self]` on the returned entity until status is `COMPLETED` or `FAILED`.\nEach concrete resource is also reachable via `GET /operations/{operationId}`;\nthe `operationId` is included in the entity for clients that prefer the abstract\nview. Non-commercial mutations return a `DomainOperation` body.\n\n**Entity-oriented resource model.** Domains are the core entity of this API\n(exposed as `/domain-names` in the path to distinguish the resource collection\nfrom the `domains` namespace prefix). Register, renew, and transfer are\ncommercial actions executed by `POST` to their corresponding top-level\nresource collections (`/registrations`, `/renewals`, `/transfers`); each\naccepts a prior quote and returns an async entity to poll until completion.\nFor commercial execute calls, the target domain is\nexpressed in the request body, not the path. Sub-resources (`contacts`,\n`nameservers`, `privacy`, `auto-renew`, `transfer-lock`, `records`) only exist\nin the context of a specific domain-name instance. The `/check-availability`\ncontroller carries no persistent identity.\n\n**Flat, two-level maximum.** No resource path goes deeper than\n`/{collection}/{id}/{sub-resource}` or `/{collection}/{id}/{sub-collection}/{id}`.\n\n**Reseller on-behalf-of.** Resellers pass `X-Shopper-Id`; all operations are\nthen scoped to that shopper. Absent the header, the authenticated entity's own\naccount is used.\n\n## Launch Scope (v3.0)\nStandard TLDs only. TLDs with eligibility requirements (.us, .ca, .eu) return\n`UNSUPPORTED_TLD` until Phase 2.\n",
+    "description": "The GoDaddy Domain Lifecycle Management API provides comprehensive capabilities\nfor discovering, registering, managing, renewing, transferring, and reselling\ndomain names. This is major version 3, designed for agent-first interactions\nwhile remaining fully usable by direct API clients and resellers.\n\n## Namespace\n\nAll paths are under `/v3/domains/`. The namespace is `domains` (the business capability);\nthe core entity collection is `/domain-names`.\n\n## Key Conventions\n\n**Quote/execute for commercial operations.** Every commercial mutation (register,\nrenew, transfer) requires a `quoteToken` minted by the corresponding quote\ncollection endpoint. Execution without a prior quote is structurally impossible.\nThe token locks the price, resolved settings, and required legal agreements for a\n10-minute TTL. Quote calls are free, read-only, and safe to call speculatively.\n\n**Prices exclude taxes and fees.** Prices returned by availability checks,\nsuggestions, and quotes exclude taxes and fees. The amount charged on execute\nalso includes any fees and applicable taxes, which these responses don't\ninclude. The `fees` arrays list premium domain fees only.\n\n**Async commercial operations.** `POST /registrations`, `POST /renewals`, and\n`POST /transfers` each return `202 Accepted` with the concrete entity body\n(`Registration`, `Renewal`, or `Transfer`) and a `Location` header. Poll\n`links[rel=self]` on the returned entity until status is `COMPLETED` or `FAILED`.\nEach concrete resource is also reachable via `GET /operations/{operationId}`;\nthe `operationId` is included in the entity for clients that prefer the abstract\nview. Non-commercial mutations return a `DomainOperation` body.\n\n**Entity-oriented resource model.** Domains are the core entity of this API\n(exposed as `/domain-names` in the path to distinguish the resource collection\nfrom the `domains` namespace prefix). Register, renew, and transfer are\ncommercial actions executed by `POST` to their corresponding top-level\nresource collections (`/registrations`, `/renewals`, `/transfers`); each\naccepts a prior quote and returns an async entity to poll until completion.\nFor commercial execute calls, the target domain is\nexpressed in the request body, not the path. Sub-resources (`contacts`,\n`nameservers`, `privacy`, `auto-renew`, `transfer-lock`, `records`) only exist\nin the context of a specific domain-name instance. The `/check-availability`\ncontroller carries no persistent identity.\n\n**Flat, two-level maximum.** No resource path goes deeper than\n`/{collection}/{id}/{sub-resource}` or `/{collection}/{id}/{sub-collection}/{id}`.\n\n**Reseller on-behalf-of.** Resellers pass `X-Shopper-Id`; all operations are\nthen scoped to that shopper. Absent the header, the authenticated entity's own\naccount is used.\n\n## Launch Scope (v3.0)\nStandard TLDs only. TLDs with eligibility requirements (.us, .ca, .eu) return\n`UNSUPPORTED_TLD` until Phase 2.\n",
     "contact": {
       "name": "GoDaddy Domains Platform",
       "x-slack-channel": "#domains_beplat_eng",
@@ -48,6 +48,10 @@
       "description": "Top-level registration entity collection. Execute a domain registration by POSTing with a quoteToken, domain, period, and consent. Returns a Registration entity with links to the concrete poll URL (GET /registrations/{registrationId}) and the abstract operation (GET /operations/{operationId}).\n"
     },
     {
+      "name": "Registration Profiles",
+      "description": "TLD-specific profile schemas for registration. Returns the JSON Schema describing the contact and eligibility fields required for a given TLD. Call before quoting or registering to discover what fields are needed.\n"
+    },
+    {
       "name": "Domains",
       "description": "The core domain entity collection. Supports listing and reading owned domain records, and cancelling registrations.\n"
     },
@@ -58,6 +62,14 @@
     {
       "name": "Records",
       "description": "CRUD operations on DNS records within the GoDaddy-managed zone. Sub-collection of /zones/{zone}. Changes are applied synchronously.\n"
+    },
+    {
+      "name": "Renewal Quotes",
+      "description": "Quote a domain renewal. Returns the locked renewal price, current and projected expiry dates, and a single-use quoteToken. Free and read-only. A 200 is returned only when a quoteToken is issued; ineligible requests fail with 404 or 422.\n"
+    },
+    {
+      "name": "Renewals",
+      "description": "Top-level renewal entity collection. Execute a domain renewal by POSTing with a quoteToken, domain, and consent. Returns a Renewal entity with links to the concrete poll URL (GET /renewals/{renewalId}) and the abstract operation (GET /operations/{operationId}).\n"
     },
     {
       "name": "Operations",
@@ -106,6 +118,25 @@
             "backward",
             "forward"
           ]
+        }
+      },
+      "tld": {
+        "name": "tld",
+        "in": "path",
+        "description": "The Top-Level Domain (e.g. com, net, io) whose registration schema should be retrieved.\n",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "example": "com"
+      },
+      "renewalId": {
+        "name": "renewalId",
+        "in": "path",
+        "description": "Server-assigned renewal identifier.",
+        "required": true,
+        "schema": {
+          "$ref": "#/x-ext/e6ced4f"
         }
       },
       "idempotencyKey": {
@@ -412,6 +443,18 @@
       "InlineRegistrationProfile": {
         "$ref": "#/x-ext/c521303"
       },
+      "Renewal": {
+        "$ref": "#/x-ext/a971121"
+      },
+      "RenewalConsent": {
+        "$ref": "#/x-ext/47ccefd"
+      },
+      "RenewalQuote": {
+        "$ref": "#/x-ext/a915715"
+      },
+      "ProfileSchema": {
+        "$ref": "#/x-ext/24fe476"
+      },
       "RegistrationQuote": {
         "$ref": "#/x-ext/f64cd91"
       },
@@ -448,7 +491,7 @@
           "Discovery"
         ],
         "summary": "Suggest available domains for a query",
-        "description": "Returns available domain name suggestions for a natural-language query\nor keyword set. All results are available (available-only contract).\nPrices are indicative; the authoritative price and availability check\nis at quote time.\n",
+        "description": "Returns available domain name suggestions for a natural-language query\nor keyword set. All results are available (available-only contract).\nPrices are indicative and exclude taxes and fees; the authoritative\nprice and availability check is at quote time.\n",
         "parameters": [
           {
             "$ref": "#/components/parameters/xRequestId"
@@ -668,7 +711,7 @@
           "Discovery"
         ],
         "summary": "Check availability of a single domain",
-        "description": "Returns an indicative availability result for one domain, including\nper-term pricing when available. Availability is best-effort; the\nauthoritative check is performed at quote time. This operation does\nnot persist the check — there is no check identity or poll URL.\n\nA domain that cannot be checked is still returned as a `200` with an\n`error` object on the body; request-level failures use the `4xx` responses.\n",
+        "description": "Returns an indicative availability and pricing result for a single domain. Prices exclude taxes and fees. Best-effort only; the authoritative check runs at quote time. Unavailable or uncheckable domains return 200 with an error object; request-level failures use 4xx.",
         "parameters": [
           {
             "$ref": "#/components/parameters/xRequestId"
@@ -820,7 +863,7 @@
           "Discovery"
         ],
         "summary": "Check availability of one or more specific domains",
-        "description": "Batch controller for domain availability checking. Accepts 1–25 domain\nnames alongside optional check criteria (optimization mode, ISC pricing\ncode). Returns one Availability result per requested domain in input\norder inside `{ items: [...] }`. Domains that cannot be checked carry\nan `error` object on that item.\n\nFor a single domain, GET /check-availability (getDomainAvailability)\noffers the same check semantics and Availability result without a\nrequest body; the response is the lone item unwrapped.\n\nAvailability is best-effort indicative; the authoritative check is\nalways performed at quote time. This controller does not persist the\ncheck — there is no check identity or poll URL.\n",
+        "description": "Batch availability check for 1-25 domains. Returns one availability result per domain in input order. Domains that cannot be checked carry an error object on that item; the overall request still returns 200. Results are indicative and prices exclude taxes and fees; the authoritative check runs at quote time.",
         "parameters": [
           {
             "$ref": "#/components/parameters/xRequestId"
@@ -995,7 +1038,7 @@
           "Registration Quotes"
         ],
         "summary": "Quote a single-domain registration (no commitment)",
-        "description": "Prices the registration, resolves contact and preference settings,\nreturns required legal agreements, and mints a single-use quoteToken\nwith a 10-minute TTL. Free and read-only; safe to call speculatively.\n\nWhen the domain is unavailable, `available: false` is returned with\nno quoteToken — this is a valid non-error response.\n\nWhen required contact fields are missing, a `422` is returned with\nfield-level details so the agent can collect the missing data and re-quote.\n\nMay pass `iscCode` to lock pricing at applicable rates;\nthe same value must be supplied on /registrations if provided here.\nThe `period` supplied here must be re-supplied on /registrations;\na mismatch returns `quote_mismatch`.\nIf `profile` or `profileId` is supplied here, the same value must be\nre-supplied on /registrations; a mismatch returns `quote_mismatch`.\n\n**PREMIUM domains:** when the quoted domain has inventory `PREMIUM`,\nthe response includes a `fees` array containing a\n`ONE_TIME_PREMIUM_DOMAIN_PURCHASE` entry. The execute request must\necho this array verbatim in `consent.acknowledgedFees` to confirm\nthe customer accepted the specific charge before the irreversible\npurchase proceeds.\n",
+        "description": "Prices the registration, resolves contact settings, and returns required legal agreements alongside a single-use quoteToken (10-minute TTL). The quoted price excludes taxes and fees. Free and read-only; safe to call speculatively. Returns 422 with field-level detail when required contacts are missing.",
         "parameters": [
           {
             "$ref": "#/components/parameters/xRequestId"
@@ -1113,7 +1156,7 @@
           "Registrations"
         ],
         "summary": "Register a domain (requires quoteToken)",
-        "description": "Executes a previously quoted domain registration. **Irreversible once\naccepted; creates a charge.** Requires a valid unexpired quoteToken from\n`quoteDomainRegistration`, an `Idempotency-Key` header, and a consent\nrecord. The target domain and period are in the request body alongside\nthe quoteToken.\n\nBefore calling this endpoint, retrieve `requiredAgreements` from the\nquote response and review each agreement before submitting the registration. Each agreement\nincludes a `title` (display label) and optional `url` (full legal text).\nThe `consent.agreementTypes` array must contain the `agreementType` value\nfrom every item in `requiredAgreements`; a mismatch returns\n`INVALID_AGREEMENT_KEYS`.\n\nIdempotency takes precedence over the single-use check: retrying with\nthe same `Idempotency-Key` replays the original operation even after\nthe token is consumed.\n\nReturns a `Registration` entity. Poll `links[rel=self]`\n(`GET /registrations/{registrationId}`) until status is `COMPLETED` or\n`FAILED`. The `operationId` field is also provided for clients that\nprefer `GET /operations/{operationId}`; both resolve the same resource.\n\nPoll either until status is `COMPLETED` or `FAILED`. The operation is\nfire-and-forget; always poll at least once even if the server completed\nit synchronously.\n\nWhen `iscCode` was supplied at quote time, the same value must be\nprovided here or the request fails with `422 quote_mismatch`.\nWhen `period` was supplied at quote time, the same value must be\nprovided here or the request fails with `422 quote_mismatch`.\nWhen `profile` or `profileId` was supplied at quote time, the same\nvalue must be provided here or the request fails with `422 quote_mismatch`.\n\n**PREMIUM domains:** when the quote's `fees` array is non-empty\n(inventory `PREMIUM`), the execute request must include\n`consent.acknowledgedFees` containing the same fees verbatim —\nsame types, amounts, and currencies. This confirms the customer\nexplicitly saw and accepted the specific charge before the\nirreversible purchase is executed.\n\n- `acknowledgedFees` absent when fees exist → `422` with error\n  name `consent_fees_required` (conditionally required by the quote; the\n  constraint spans two requests and cannot be expressed in the\n  schema).\n- `acknowledgedFees` present but type or amount does not match\n  the locked quote → `422` with error name `quote_mismatch`.\n",
+        "description": "Executes a previously quoted domain registration. Irreversible once accepted; creates a charge. Requires a valid unexpired quoteToken, an Idempotency-Key header, and a consent record. Returns a Registration entity; poll links[rel=self] until status is COMPLETED or FAILED.",
         "parameters": [
           {
             "$ref": "#/components/parameters/xRequestId"
@@ -1312,6 +1355,1474 @@
         }
       }
     },
+    "/profile-schemas/{tld}": {
+      "get": {
+        "operationId": "getProfileSchema",
+        "tags": [
+          "Registration Profiles"
+        ],
+        "summary": "Retrieve the profile schema for a TLD",
+        "description": "Returns the TLD-specific JSON Schema describing the fields required\nwhen calling POST /registration-quotes or POST /registrations for\nthe given TLD. The schema shape varies by TLD; clients should call\nthis endpoint before quoting or registering to discover required\ncontact and eligibility fields.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/xRequestId"
+          },
+          {
+            "$ref": "#/components/parameters/tld"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TLD-specific profile schema.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/xRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileSchema"
+                },
+                "examples": {
+                  "com": {
+                    "summary": ".com — standard contact fields, no TLD-specific eligibility",
+                    "value": {
+                      "$schema": "https://json-schema.org/draft/2020-12/schema",
+                      "title": ".COM Domain Profile Schema",
+                      "description": "Domain profile schema for .COM registrations.",
+                      "type": "object",
+                      "properties": {
+                        "autoRenew": {
+                          "title": "Auto Renew",
+                          "type": "boolean",
+                          "default": true,
+                          "description": "Whether to automatically renew this domain before expiry."
+                        },
+                        "contacts": {
+                          "$ref": "#/$defs/Contacts",
+                          "title": "Domain Contacts",
+                          "description": "Domain contact records for this registration profile."
+                        },
+                        "nameServers": {
+                          "title": "Name Servers",
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "host-name"
+                          },
+                          "minItems": 0,
+                          "maxItems": 13
+                        },
+                        "privacy": {
+                          "title": "Domain Privacy",
+                          "type": "boolean",
+                          "default": false,
+                          "description": "Whether to enable WHOIS privacy protection."
+                        }
+                      },
+                      "$defs": {
+                        "Address": {
+                          "title": "Mailing Address",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "line1",
+                            "city",
+                            "countryCode"
+                          ],
+                          "properties": {
+                            "line1": {
+                              "title": "Street Address",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "line2": {
+                              "title": "Street Address Line 2",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "city": {
+                              "title": "City",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "state": {
+                              "title": "State or Province",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "postalCode": {
+                              "title": "Postal Code",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "countryCode": {
+                              "$ref": "#/$defs/CountryCode"
+                            }
+                          }
+                        },
+                        "Contact": {
+                          "title": "Domain Contact",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "address",
+                            "email",
+                            "firstName",
+                            "lastName",
+                            "phone"
+                          ],
+                          "properties": {
+                            "firstName": {
+                              "title": "First Name",
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "lastName": {
+                              "title": "Last Name",
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "organization": {
+                              "title": "Organization Name",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "email": {
+                              "title": "Email Address",
+                              "type": "string",
+                              "format": "email",
+                              "maxLength": 256
+                            },
+                            "phone": {
+                              "$ref": "#/$defs/Phone",
+                              "title": "Phone Number"
+                            },
+                            "address": {
+                              "$ref": "#/$defs/Address",
+                              "title": "Mailing Address"
+                            }
+                          }
+                        },
+                        "Contacts": {
+                          "title": "Domain Contacts",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "description": "The set of contacts for a domain registration.",
+                          "required": [
+                            "registrant"
+                          ],
+                          "properties": {
+                            "registrant": {
+                              "$ref": "#/$defs/Contact",
+                              "title": "Registrant Contact",
+                              "description": "The legal owner of the domain. Required."
+                            },
+                            "admin": {
+                              "$ref": "#/$defs/Contact",
+                              "title": "Administrative Contact"
+                            },
+                            "billing": {
+                              "$ref": "#/$defs/Contact",
+                              "title": "Billing Contact"
+                            },
+                            "tech": {
+                              "$ref": "#/$defs/Contact",
+                              "title": "Technical Contact"
+                            }
+                          }
+                        },
+                        "CountryCode": {
+                          "title": "Country Code",
+                          "type": "string",
+                          "format": "iso-country-code",
+                          "default": "US",
+                          "description": "Two-letter ISO 3166-1 alpha-2 country code.",
+                          "enum": [
+                            "AC",
+                            "AD",
+                            "AE",
+                            "AF",
+                            "AG",
+                            "AI",
+                            "AL",
+                            "AM",
+                            "AN",
+                            "AO",
+                            "AQ",
+                            "AR",
+                            "AS",
+                            "AT",
+                            "AU",
+                            "AW",
+                            "AX",
+                            "AZ",
+                            "BA",
+                            "BB",
+                            "BD",
+                            "BE",
+                            "BF",
+                            "BG",
+                            "BH",
+                            "BI",
+                            "BJ",
+                            "BL",
+                            "BM",
+                            "BN",
+                            "BO",
+                            "BQ",
+                            "BR",
+                            "BS",
+                            "BT",
+                            "BV",
+                            "BW",
+                            "BY",
+                            "BZ",
+                            "CA",
+                            "CC",
+                            "CD",
+                            "CF",
+                            "CG",
+                            "CH",
+                            "CI",
+                            "CK",
+                            "CL",
+                            "CM",
+                            "CN",
+                            "CO",
+                            "CR",
+                            "CU",
+                            "CV",
+                            "CW",
+                            "CX",
+                            "CY",
+                            "CZ",
+                            "DE",
+                            "DJ",
+                            "DK",
+                            "DM",
+                            "DO",
+                            "DZ",
+                            "EC",
+                            "EE",
+                            "EG",
+                            "EH",
+                            "ER",
+                            "ES",
+                            "ET",
+                            "FI",
+                            "FJ",
+                            "FK",
+                            "FM",
+                            "FO",
+                            "FR",
+                            "GA",
+                            "GB",
+                            "GD",
+                            "GE",
+                            "GF",
+                            "GG",
+                            "GH",
+                            "GI",
+                            "GL",
+                            "GM",
+                            "GN",
+                            "GP",
+                            "GQ",
+                            "GR",
+                            "GS",
+                            "GT",
+                            "GU",
+                            "GW",
+                            "GY",
+                            "HK",
+                            "HM",
+                            "HN",
+                            "HR",
+                            "HT",
+                            "HU",
+                            "ID",
+                            "IE",
+                            "IL",
+                            "IM",
+                            "IN",
+                            "IO",
+                            "IQ",
+                            "IR",
+                            "IS",
+                            "IT",
+                            "JE",
+                            "JM",
+                            "JO",
+                            "JP",
+                            "KE",
+                            "KG",
+                            "KH",
+                            "KI",
+                            "KM",
+                            "KN",
+                            "KP",
+                            "KR",
+                            "KV",
+                            "KW",
+                            "KY",
+                            "KZ",
+                            "LA",
+                            "LB",
+                            "LC",
+                            "LI",
+                            "LK",
+                            "LR",
+                            "LS",
+                            "LT",
+                            "LU",
+                            "LV",
+                            "LY",
+                            "MA",
+                            "MC",
+                            "MD",
+                            "ME",
+                            "MF",
+                            "MG",
+                            "MH",
+                            "MK",
+                            "ML",
+                            "MM",
+                            "MN",
+                            "MO",
+                            "MP",
+                            "MQ",
+                            "MR",
+                            "MS",
+                            "MT",
+                            "MU",
+                            "MV",
+                            "MW",
+                            "MX",
+                            "MY",
+                            "MZ",
+                            "NA",
+                            "NC",
+                            "NE",
+                            "NF",
+                            "NG",
+                            "NI",
+                            "NL",
+                            "NO",
+                            "NP",
+                            "NR",
+                            "NU",
+                            "NZ",
+                            "OM",
+                            "PA",
+                            "PE",
+                            "PF",
+                            "PG",
+                            "PH",
+                            "PK",
+                            "PL",
+                            "PM",
+                            "PN",
+                            "PR",
+                            "PS",
+                            "PT",
+                            "PW",
+                            "PY",
+                            "QA",
+                            "RE",
+                            "RO",
+                            "RS",
+                            "RU",
+                            "RW",
+                            "SA",
+                            "SB",
+                            "SC",
+                            "SD",
+                            "SE",
+                            "SG",
+                            "SH",
+                            "SI",
+                            "SJ",
+                            "SK",
+                            "SL",
+                            "SM",
+                            "SN",
+                            "SO",
+                            "SR",
+                            "SS",
+                            "ST",
+                            "SV",
+                            "SX",
+                            "SY",
+                            "SZ",
+                            "TC",
+                            "TD",
+                            "TF",
+                            "TG",
+                            "TH",
+                            "TJ",
+                            "TK",
+                            "TL",
+                            "TM",
+                            "TN",
+                            "TO",
+                            "TP",
+                            "TR",
+                            "TT",
+                            "TV",
+                            "TW",
+                            "TZ",
+                            "UA",
+                            "UG",
+                            "UM",
+                            "US",
+                            "UY",
+                            "UZ",
+                            "VA",
+                            "VC",
+                            "VE",
+                            "VG",
+                            "VI",
+                            "VN",
+                            "VU",
+                            "WF",
+                            "WS",
+                            "YE",
+                            "YT",
+                            "ZA",
+                            "ZM",
+                            "ZW"
+                          ]
+                        },
+                        "Phone": {
+                          "title": "Phone",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "countryCode",
+                            "nationalNumber"
+                          ],
+                          "properties": {
+                            "countryCode": {
+                              "title": "Country Code",
+                              "type": "string",
+                              "maxLength": 3
+                            },
+                            "nationalNumber": {
+                              "title": "National Number",
+                              "type": "string",
+                              "maxLength": 14
+                            },
+                            "extensionNumber": {
+                              "title": "Extension Number",
+                              "type": "string",
+                              "maxLength": 15
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "us": {
+                    "summary": ".us — all four contacts required; registrant adds nexus eligibility fields",
+                    "value": {
+                      "$schema": "https://json-schema.org/draft/2020-12/schema",
+                      "title": ".US Domain Profile Schema",
+                      "description": "Domain profile schema for .US registrations.",
+                      "type": "object",
+                      "properties": {
+                        "autoRenew": {
+                          "title": "Auto Renew",
+                          "type": "boolean",
+                          "default": true,
+                          "description": "Whether to automatically renew this domain before expiry."
+                        },
+                        "contacts": {
+                          "$ref": "#/$defs/Contacts",
+                          "title": "Domain Contacts",
+                          "description": "Domain contact records for this registration profile."
+                        },
+                        "nameServers": {
+                          "title": "Name Servers",
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "host-name"
+                          },
+                          "minItems": 2,
+                          "maxItems": 13
+                        }
+                      },
+                      "$defs": {
+                        "Address": {
+                          "title": "Mailing Address",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "line1",
+                            "city",
+                            "countryCode"
+                          ],
+                          "properties": {
+                            "line1": {
+                              "title": "Street Address",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "line2": {
+                              "title": "Street Address Line 2",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "city": {
+                              "title": "City",
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            "state": {
+                              "title": "State or Province",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "postalCode": {
+                              "title": "Postal Code",
+                              "type": "string",
+                              "maxLength": 10
+                            },
+                            "countryCode": {
+                              "$ref": "#/$defs/CountryCode"
+                            }
+                          }
+                        },
+                        "Contact": {
+                          "title": "Domain Contact",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "address",
+                            "email",
+                            "firstName",
+                            "lastName",
+                            "phone"
+                          ],
+                          "properties": {
+                            "firstName": {
+                              "title": "First Name",
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "lastName": {
+                              "title": "Last Name",
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "organization": {
+                              "title": "Organization Name",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "email": {
+                              "title": "Email Address",
+                              "type": "string",
+                              "format": "email",
+                              "maxLength": 256
+                            },
+                            "phone": {
+                              "$ref": "#/$defs/Phone",
+                              "title": "Phone Number"
+                            },
+                            "address": {
+                              "$ref": "#/$defs/Address",
+                              "title": "Mailing Address"
+                            }
+                          }
+                        },
+                        "Contacts": {
+                          "title": "US Domain Contacts",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "description": "The set of contacts for a .US domain registration. All four roles are required. The registrant must use the US-specific contact type that includes nexus eligibility fields.",
+                          "required": [
+                            "registrant",
+                            "admin",
+                            "tech",
+                            "billing"
+                          ],
+                          "properties": {
+                            "registrant": {
+                              "$ref": "#/$defs/USContact",
+                              "title": "Registrant Contact",
+                              "description": "The legal owner of the .US domain. Must use the US-specific registrant contact type with nexus fields."
+                            },
+                            "admin": {
+                              "$ref": "#/$defs/Contact",
+                              "title": "Administrative Contact"
+                            },
+                            "billing": {
+                              "$ref": "#/$defs/Contact",
+                              "title": "Billing Contact"
+                            },
+                            "tech": {
+                              "$ref": "#/$defs/Contact",
+                              "title": "Technical Contact"
+                            }
+                          }
+                        },
+                        "CountryCode": {
+                          "title": "Country Code",
+                          "type": "string",
+                          "format": "iso-country-code",
+                          "default": "US",
+                          "description": "Two-letter ISO 3166-1 alpha-2 country code.",
+                          "enum": [
+                            "AC",
+                            "AD",
+                            "AE",
+                            "AF",
+                            "AG",
+                            "AI",
+                            "AL",
+                            "AM",
+                            "AN",
+                            "AO",
+                            "AQ",
+                            "AR",
+                            "AS",
+                            "AT",
+                            "AU",
+                            "AW",
+                            "AX",
+                            "AZ",
+                            "BA",
+                            "BB",
+                            "BD",
+                            "BE",
+                            "BF",
+                            "BG",
+                            "BH",
+                            "BI",
+                            "BJ",
+                            "BL",
+                            "BM",
+                            "BN",
+                            "BO",
+                            "BQ",
+                            "BR",
+                            "BS",
+                            "BT",
+                            "BV",
+                            "BW",
+                            "BY",
+                            "BZ",
+                            "CA",
+                            "CC",
+                            "CD",
+                            "CF",
+                            "CG",
+                            "CH",
+                            "CI",
+                            "CK",
+                            "CL",
+                            "CM",
+                            "CN",
+                            "CO",
+                            "CR",
+                            "CU",
+                            "CV",
+                            "CW",
+                            "CX",
+                            "CY",
+                            "CZ",
+                            "DE",
+                            "DJ",
+                            "DK",
+                            "DM",
+                            "DO",
+                            "DZ",
+                            "EC",
+                            "EE",
+                            "EG",
+                            "EH",
+                            "ER",
+                            "ES",
+                            "ET",
+                            "FI",
+                            "FJ",
+                            "FK",
+                            "FM",
+                            "FO",
+                            "FR",
+                            "GA",
+                            "GB",
+                            "GD",
+                            "GE",
+                            "GF",
+                            "GG",
+                            "GH",
+                            "GI",
+                            "GL",
+                            "GM",
+                            "GN",
+                            "GP",
+                            "GQ",
+                            "GR",
+                            "GS",
+                            "GT",
+                            "GU",
+                            "GW",
+                            "GY",
+                            "HK",
+                            "HM",
+                            "HN",
+                            "HR",
+                            "HT",
+                            "HU",
+                            "ID",
+                            "IE",
+                            "IL",
+                            "IM",
+                            "IN",
+                            "IO",
+                            "IQ",
+                            "IR",
+                            "IS",
+                            "IT",
+                            "JE",
+                            "JM",
+                            "JO",
+                            "JP",
+                            "KE",
+                            "KG",
+                            "KH",
+                            "KI",
+                            "KM",
+                            "KN",
+                            "KP",
+                            "KR",
+                            "KW",
+                            "KY",
+                            "KZ",
+                            "LA",
+                            "LB",
+                            "LC",
+                            "LI",
+                            "LK",
+                            "LR",
+                            "LS",
+                            "LT",
+                            "LU",
+                            "LV",
+                            "LY",
+                            "MA",
+                            "MC",
+                            "MD",
+                            "ME",
+                            "MF",
+                            "MG",
+                            "MH",
+                            "MK",
+                            "ML",
+                            "MM",
+                            "MN",
+                            "MO",
+                            "MP",
+                            "MQ",
+                            "MR",
+                            "MS",
+                            "MT",
+                            "MU",
+                            "MV",
+                            "MW",
+                            "MX",
+                            "MY",
+                            "MZ",
+                            "NA",
+                            "NC",
+                            "NE",
+                            "NF",
+                            "NG",
+                            "NI",
+                            "NL",
+                            "NO",
+                            "NP",
+                            "NR",
+                            "NU",
+                            "NZ",
+                            "OM",
+                            "PA",
+                            "PE",
+                            "PF",
+                            "PG",
+                            "PH",
+                            "PK",
+                            "PL",
+                            "PM",
+                            "PN",
+                            "PR",
+                            "PS",
+                            "PT",
+                            "PW",
+                            "PY",
+                            "QA",
+                            "RE",
+                            "RO",
+                            "RS",
+                            "RU",
+                            "RW",
+                            "SA",
+                            "SB",
+                            "SC",
+                            "SD",
+                            "SE",
+                            "SG",
+                            "SH",
+                            "SI",
+                            "SJ",
+                            "SK",
+                            "SL",
+                            "SM",
+                            "SN",
+                            "SO",
+                            "SR",
+                            "SS",
+                            "ST",
+                            "SV",
+                            "SX",
+                            "SY",
+                            "SZ",
+                            "TC",
+                            "TD",
+                            "TF",
+                            "TG",
+                            "TH",
+                            "TJ",
+                            "TK",
+                            "TL",
+                            "TM",
+                            "TN",
+                            "TO",
+                            "TP",
+                            "TR",
+                            "TT",
+                            "TV",
+                            "TW",
+                            "TZ",
+                            "UA",
+                            "UG",
+                            "UM",
+                            "US",
+                            "UY",
+                            "UZ",
+                            "VA",
+                            "VC",
+                            "VE",
+                            "VG",
+                            "VI",
+                            "VN",
+                            "VU",
+                            "WF",
+                            "WS",
+                            "YE",
+                            "YT",
+                            "ZA",
+                            "ZM",
+                            "ZW"
+                          ]
+                        },
+                        "Phone": {
+                          "title": "Phone",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "countryCode",
+                            "nationalNumber"
+                          ],
+                          "properties": {
+                            "countryCode": {
+                              "title": "Country Code",
+                              "type": "string",
+                              "maxLength": 3
+                            },
+                            "nationalNumber": {
+                              "title": "National Number",
+                              "type": "string",
+                              "maxLength": 14
+                            },
+                            "extensionNumber": {
+                              "title": "Extension Number",
+                              "type": "string",
+                              "maxLength": 15
+                            }
+                          }
+                        },
+                        "USContact": {
+                          "title": ".US Registrant Contact",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "address",
+                            "email",
+                            "firstName",
+                            "lastName",
+                            "phone"
+                          ],
+                          "properties": {
+                            "firstName": {
+                              "title": "First Name",
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "lastName": {
+                              "title": "Last Name",
+                              "type": "string",
+                              "maxLength": 50
+                            },
+                            "organization": {
+                              "title": "Organization Name",
+                              "type": "string",
+                              "maxLength": 100
+                            },
+                            "email": {
+                              "title": "Email Address",
+                              "type": "string",
+                              "format": "email",
+                              "maxLength": 256
+                            },
+                            "phone": {
+                              "$ref": "#/$defs/Phone",
+                              "title": "Phone Number"
+                            },
+                            "address": {
+                              "$ref": "#/$defs/Address",
+                              "title": "Mailing Address"
+                            },
+                            "metadata": {
+                              "$ref": "#/$defs/USEligibility",
+                              "title": ".US Nexus Eligibility",
+                              "description": "Optional US nexus eligibility data."
+                            }
+                          }
+                        },
+                        "USEligibility": {
+                          "title": ".US Registrant Eligibility",
+                          "type": "object",
+                          "additionalProperties": false,
+                          "description": "Nexus eligibility data for .US domain registration. All fields are optional but recommended for compliance.",
+                          "properties": {
+                            "entityType": {
+                              "title": "Entity Type",
+                              "type": "string",
+                              "description": "Type of legal entity. CITIZEN: US citizen. PERMANENT_RESIDENT: green card holder. PRIMARY_DOMICILE: primary US domicile. INCORPORATED: US-incorporated entity. FOREIGN_BUSINESS / FOREIGN_OFFICE: foreign entity with US presence.",
+                              "enum": [
+                                "CITIZEN",
+                                "FOREIGN_BUSINESS",
+                                "FOREIGN_OFFICE",
+                                "INCORPORATED",
+                                "PERMANENT_RESIDENT",
+                                "PRIMARY_DOMICILE"
+                              ]
+                            },
+                            "intent": {
+                              "title": "Intended Use",
+                              "type": "string",
+                              "description": "Intended use of the .US domain. BUSINESS_FOR_PROFIT, BUSINESS_NON_PROFIT, EDUCATIONAL, GOVERNMENT, PERSONAL.",
+                              "enum": [
+                                "BUSINESS_FOR_PROFIT",
+                                "BUSINESS_NON_PROFIT",
+                                "EDUCATIONAL",
+                                "GOVERNMENT",
+                                "PERSONAL"
+                              ]
+                            },
+                            "citizenship": {
+                              "title": "Citizenship Country",
+                              "type": "string",
+                              "format": "iso-country-code",
+                              "description": "ISO 3166-1 alpha-2 citizenship country code. Required when entityType is FOREIGN_BUSINESS or FOREIGN_OFFICE."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          }
+        }
+      }
+    },
+    "/renewal-quotes": {
+      "post": {
+        "operationId": "quoteRenewal",
+        "tags": [
+          "Renewal Quotes"
+        ],
+        "summary": "Quote a single-domain renewal (no commitment)",
+        "description": "Prices the renewal, checks domain eligibility and ownership, computes\nthe projected new expiry date, and mints a single-use quoteToken with\na 10-minute TTL. Free and read-only; safe to call speculatively. A\n200 is returned only when a quoteToken is issued.\n\nAttached add-on products (e.g. Domain Protection, Privacy) that are\nactive on the domain at quote time renew with the domain; their cost\nis included in the quoted price. Add-on renewal is automatic and\ncannot be suppressed via this endpoint. To exclude an add-on from\nthe renewal, cancel its subscription before quoting. If add-on\nsubscriptions change after quoting, obtain a fresh quote to reflect\nthe updated state.\n\nEvaluation order:\n(1) Unsupported TLD: 422.\n(2) Domain not found or not owned by the caller: 404 (collapsed to\n    avoid ownership enumeration).\n(3) Domain found but cannot be renewed as requested: 422; the issue\n    field names the specific constraint: period out of range, too early\n    in the renewal window, or domain status prevents renewal (e.g.\n    expired, in RGP redemption, or pending deletion).\n(4) Otherwise: 200 with a locked quoteToken.\n\nThe quoteToken hash binds domain + period + price + currency +\ncurrentExpiresAt + iscCode (empty string when not supplied). The\ncurrentExpiresAt binding serves as the expiry guard: if the domain is\nrenewed by another operation between quote and execute, the re-hash\nmismatches and execute returns QUOTE_MISMATCH, preventing a double\nrenewal.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/xRequestId"
+          },
+          {
+            "$ref": "#/components/parameters/iscCode"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "domain"
+                ],
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "description": "The owned domain name to quote for renewal, in punycode A-label form.",
+                    "example": "example.com"
+                  },
+                  "period": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "default": 1,
+                    "description": "Renewal period in years."
+                  }
+                }
+              },
+              "examples": {
+                "minimal": {
+                  "summary": "Minimal — renew for 1 year at default pricing",
+                  "value": {
+                    "domain": "example.com"
+                  }
+                },
+                "withPeriod": {
+                  "summary": "Multi-year renewal with ISC pricing context",
+                  "value": {
+                    "domain": "example.com",
+                    "period": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eligible renewal quote. A quoteToken is always present on 200.\n",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/xRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenewalQuote"
+                },
+                "examples": {
+                  "eligible": {
+                    "summary": "Eligible domain — quoteToken issued",
+                    "value": {
+                      "domain": "example.com",
+                      "period": 1,
+                      "price": {
+                        "currencyCode": "USD",
+                        "value": 1159
+                      },
+                      "currentExpiresAt": "2027-03-15T00:00:00Z",
+                      "resolvedNewExpiresAt": "2028-03-15T00:00:00Z",
+                      "quoteToken": "7f3a2b1c-9d8e-4012-a5b6-c1d2e3f4a5b6",
+                      "expiresAt": "2026-09-01T14:10:00Z",
+                      "irreversible": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "description": "Domain was not found, or is not owned by the authenticated identity. Both cases return name DOMAIN_NOT_FOUND.\n",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/xRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/x-ext/21ae8c5"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Domain not found or not owned",
+                    "value": {
+                      "name": "DOMAIN_NOT_FOUND",
+                      "correlationId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "message": "Domain example.com was not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Business-rule failure. name UNSUPPORTED_TLD when the TLD is not supported for renewal. name VALIDATION_ERROR with details[].issue INVALID_PERIOD_RANGE, OUTSIDE_RENEWAL_WINDOW, or NOT_RENEWABLE when the domain is owned but cannot be renewed as requested.\n",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/xRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/x-ext/21ae8c5"
+                },
+                "examples": {
+                  "unsupportedTld": {
+                    "summary": "TLD is not supported for renewal",
+                    "value": {
+                      "name": "UNSUPPORTED_TLD",
+                      "correlationId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "message": ".comedy is not a supported TLD"
+                    }
+                  },
+                  "invalidPeriodRange": {
+                    "summary": "Period is not valid for this TLD",
+                    "value": {
+                      "name": "VALIDATION_ERROR",
+                      "correlationId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "message": "Request failed validation",
+                      "details": [
+                        {
+                          "field": "/period",
+                          "issue": "INVALID_PERIOD_RANGE",
+                          "description": "period 7 is not valid for .de"
+                        }
+                      ]
+                    }
+                  },
+                  "outsideRenewalWindow": {
+                    "summary": "Domain is too far from expiry to renew yet",
+                    "value": {
+                      "name": "VALIDATION_ERROR",
+                      "correlationId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "message": "Request failed validation",
+                      "details": [
+                        {
+                          "field": "/domain",
+                          "issue": "OUTSIDE_RENEWAL_WINDOW",
+                          "description": "Domain is outside the renewal window"
+                        }
+                      ]
+                    }
+                  },
+                  "notRenewable": {
+                    "summary": "Domain status does not permit renewal",
+                    "value": {
+                      "name": "VALIDATION_ERROR",
+                      "correlationId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "message": "Request failed validation",
+                      "details": [
+                        {
+                          "field": "/domain",
+                          "issue": "NOT_RENEWABLE",
+                          "description": "Domain status does not permit renewal"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          }
+        }
+      }
+    },
+    "/renewals": {
+      "post": {
+        "operationId": "renewDomain",
+        "tags": [
+          "Renewals"
+        ],
+        "summary": "Renew a domain (requires quoteToken)",
+        "description": "Executes a previously quoted domain renewal. Irreversible once\naccepted; creates a charge and extends the domain expiry. Requires a\nvalid unexpired quoteToken from quoteRenewal, an Idempotency-Key\nheader, and a consent record. The target domain and period are in the\nrequest body alongside the quoteToken.\n\nAttached add-on products active at quote time renew with the domain;\ntheir cost is locked into the quoteToken and included in the charged\nprice. Add-on renewal is automatic and cannot be suppressed via this\nendpoint.\n\nIdempotency takes precedence over the single-use check: retrying with\nthe same Idempotency-Key replays the original operation even after\nthe token is consumed.\n\nReturns a Renewal entity. Poll links[rel=self] (GET /renewals/{renewalId})\nuntil status is COMPLETED or FAILED. The operationId field is also\nprovided for clients that prefer GET /operations/{operationId}; both\nresolve the same resource.\n\nOn execute, supply consent.agreedAt. agreedBy is server-derived.\nPeriod must match the preceding quote; if omitted it defaults to 1.\n\nEvaluation order (after auth and structural validation):\n(1) Quote lifecycle: expired or already-consumed token returns 409.\n(2) Domain not found or not owned by the caller: 404.\n(3) Re-hash the quoteToken: any bound-value drift returns 422 (quote\n    mismatch). Obtain a fresh quote and retry.\n(4) Domain still owned but no longer renewable as requested: 422\n    (validation error).\n(5) Otherwise: 202 with the Renewal entity.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/xRequestId"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/iscCode"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Renewal"
+              },
+              "examples": {
+                "standard": {
+                  "summary": "Renew for the quoted period",
+                  "value": {
+                    "domain": "example.com",
+                    "period": 1,
+                    "quoteToken": "7f3a2b1c-9d8e-4012-a5b6-c1d2e3f4a5b6",
+                    "consent": {
+                      "agreedAt": "2026-09-01T14:02:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Renewal accepted. Poll the self link for status until COMPLETED or FAILED.\n",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/xRequestId"
+              },
+              "Location": {
+                "$ref": "#/components/headers/location"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Renewal"
+                },
+                "examples": {
+                  "accepted": {
+                    "summary": "Renewal accepted, status CONFIRMED",
+                    "value": {
+                      "renewalId": "4b2f9e1a-8c7d-4a3b-b2d1-e3f4a5b6c7d8",
+                      "domain": "example.com",
+                      "period": 1,
+                      "price": {
+                        "currencyCode": "USD",
+                        "value": 1159
+                      },
+                      "consent": {
+                        "agreedAt": "2026-09-01T14:02:00Z",
+                        "agreedBy": {
+                          "type": "DIRECT",
+                          "principal": "550e8400-e29b-41d4-a716-446655440000",
+                          "ip": "203.0.113.7"
+                        }
+                      },
+                      "status": "CONFIRMED",
+                      "operationId": "9f1c2e7a-4b3d-4e8f-a1c2-3d4e5f6a7b8c",
+                      "createdAt": "2026-09-01T14:02:05Z",
+                      "updatedAt": "2026-09-01T14:02:05Z",
+                      "links": [
+                        {
+                          "rel": "self",
+                          "href": "/v3/domains/renewals/4b2f9e1a-8c7d-4a3b-b2d1-e3f4a5b6c7d8"
+                        },
+                        {
+                          "rel": "operation",
+                          "href": "/v3/domains/operations/9f1c2e7a-4b3d-4e8f-a1c2-3d4e5f6a7b8c"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "description": "Domain was not found, or is not owned by the authenticated identity (including post-quote transfer or cancel). Both cases return name DOMAIN_NOT_FOUND.\n",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/xRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/x-ext/21ae8c5"
+                },
+                "examples": {
+                  "notFound": {
+                    "summary": "Domain not found or not owned",
+                    "value": {
+                      "name": "DOMAIN_NOT_FOUND",
+                      "correlationId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "message": "domain not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "description": "Business-rule failure. name QUOTE_MISMATCH when a bound quote field no longer matches (domain, period, price, currency, currentExpiresAt, or iscCode). name VALIDATION_ERROR with details[].issue INVALID_PERIOD_RANGE, OUTSIDE_RENEWAL_WINDOW, or NOT_RENEWABLE when the domain is owned but cannot be renewed as requested.\n",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/xRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/x-ext/21ae8c5"
+                },
+                "examples": {
+                  "quoteMismatch": {
+                    "summary": "Bound quote field no longer matches",
+                    "value": {
+                      "name": "QUOTE_MISMATCH",
+                      "correlationId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "message": "request does not match the quoted domain/period/price/expiry; obtain a new quote"
+                    }
+                  },
+                  "notRenewable": {
+                    "summary": "Domain status no longer permits renewal",
+                    "value": {
+                      "name": "VALIDATION_ERROR",
+                      "correlationId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "message": "Request failed validation",
+                      "details": [
+                        {
+                          "field": "/domain",
+                          "issue": "NOT_RENEWABLE",
+                          "description": "Domain status does not permit renewal"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          }
+        }
+      }
+    },
+    "/renewals/{renewalId}": {
+      "get": {
+        "operationId": "getRenewal",
+        "tags": [
+          "Renewals"
+        ],
+        "summary": "Get a renewal record",
+        "description": "Returns a single renewal record by its server-assigned renewalId, including the current execution status and the domain's new expiry date once the renewal completes. This is the concrete poll endpoint for renewal operations; the abstract equivalent is GET /operations/{operationId}.\nPoll until status is COMPLETED or FAILED. Non-terminal statuses (CONFIRMED, EXECUTING) indicate the operation is still in progress; use the Retry-After response header to pace polling.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/xRequestId"
+          },
+          {
+            "$ref": "#/components/parameters/renewalId"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Renewal record returned.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/xRequestId"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Renewal"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          }
+        }
+      }
+    },
     "/domain-names": {
       "get": {
         "operationId": "listDomains",
@@ -1319,7 +2830,7 @@
           "Domains"
         ],
         "summary": "List registered domains",
-        "description": "Returns a paginated collection of domain names owned by the authenticated account. Supports filtering by statuses and cursor-based pagination. The statuses and lifecycleGroups parameters are mutually exclusive; supplying both returns 400 Bad Request. An unrecognized value for statuses or lifecycleGroups returns 400 Bad Request.\n",
+        "description": "Returns a paginated collection of domain names owned by the authenticated account. Supports filtering by statuses or lifecycleGroups (mutually exclusive; supplying both returns 400). An unrecognized status or lifecycle group value also returns 400.",
         "parameters": [
           {
             "$ref": "#/components/parameters/xRequestId"
@@ -1635,6 +3146,200 @@
         }
       }
     },
+    "/domain-names/{domain-name}/auto-renew": {
+      "post": {
+        "operationId": "setAutoRenew",
+        "tags": [
+          "Domain Management"
+        ],
+        "summary": "Set auto-renew setting for a domain",
+        "description": "Sets the auto-renewal preference for the domain. When enabled, the domain will be automatically renewed before expiration using the payment method on file. Returns a DomainOperation; propagation to the registry is asynchronous.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/xRequestId"
+          },
+          {
+            "$ref": "#/components/parameters/domainNamePath"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "boolean",
+                "description": "Whether auto-renewal should be enabled for this domain. When true, the domain will be automatically renewed before expiration using the payment method on file.\n"
+              },
+              "examples": {
+                "enableAutoRenew": {
+                  "summary": "Enable auto-renewal",
+                  "value": true
+                },
+                "disableAutoRenew": {
+                  "summary": "Disable auto-renewal",
+                  "value": false
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Auto-renew update accepted; poll the operation for completion.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/xRequestId"
+              },
+              "Location": {
+                "$ref": "#/components/headers/location"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400",
+            "description": "Malformed request body (must be a boolean value: true or false).\n"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403",
+            "description": "Forbidden. The authenticated user does not have permission to modify this domain's auto-renew settings.\n"
+          },
+          "404": {
+            "$ref": "#/components/responses/404",
+            "description": "Domain not found in the authenticated account.\n"
+          },
+          "409": {
+            "$ref": "#/components/responses/409",
+            "description": "Domain state conflict. The domain cannot be modified while in certain states (e.g., transfer in progress, domain locked or held).\n"
+          },
+          "422": {
+            "$ref": "#/components/responses/422",
+            "description": "Unprocessable request. Possible reasons: - Domain status is not ACTIVE (e.g., HELD_REGISTRAR, LOCKED_REGISTRAR,\n  PENDING_TRANSFER, SUSPENDED, EXPIRED)\n- Requested auto-renew state already matches the current setting - Registry or TLD-specific restrictions prevent the change\n"
+          },
+          "429": {
+            "$ref": "#/components/responses/429",
+            "description": "Too many requests. Rate limit exceeded; retry after the time specified in the Retry-After header.\n"
+          }
+        }
+      }
+    },
+    "/domain-names/{domain-name}/transfer-lock": {
+      "post": {
+        "operationId": "setTransferLock",
+        "tags": [
+          "Domain Management"
+        ],
+        "summary": "Set transfer-lock setting for a domain",
+        "description": "Sets the transfer lock (also known as registrar lock) for the domain. When enabled, the domain cannot be transferred to another registrar without first unlocking it. Disabling transfer lock is typically a prerequisite step for initiating an outbound domain transfer. Returns a DomainOperation; propagation to the registry is asynchronous.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/xRequestId"
+          },
+          {
+            "$ref": "#/components/parameters/domainNamePath"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "boolean",
+                "description": "Whether transfer lock should be enabled for this domain. When true, the domain cannot be transferred to another registrar without first unlocking it. This helps prevent unauthorized domain transfers.\n"
+              },
+              "examples": {
+                "enableTransferLock": {
+                  "summary": "Enable transfer lock",
+                  "value": true
+                },
+                "disableTransferLock": {
+                  "summary": "Disable transfer lock",
+                  "value": false
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Transfer lock update accepted; poll the operation for completion.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/xRequestId"
+              },
+              "Location": {
+                "$ref": "#/components/headers/location"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400",
+            "description": "Malformed request body (must be a boolean value: true or false).\n"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403",
+            "description": "Forbidden. The authenticated user does not have permission to modify this domain's transfer lock settings.\n"
+          },
+          "404": {
+            "$ref": "#/components/responses/404",
+            "description": "Domain not found in the authenticated account.\n"
+          },
+          "409": {
+            "$ref": "#/components/responses/409",
+            "description": "Domain state conflict. The domain cannot be modified while in certain states (e.g., transfer in progress, domain held).\n"
+          },
+          "422": {
+            "$ref": "#/components/responses/422",
+            "description": "Unprocessable request. Possible reasons: - Domain status is not ACTIVE (e.g., HELD_REGISTRAR, PENDING_TRANSFER,\n  SUSPENDED, EXPIRED)\n- Requested transfer lock state already matches the current setting - TLD does not support transfer locking (some TLDs do not offer this feature) - Registry or TLD-specific restrictions prevent the change\n"
+          },
+          "429": {
+            "$ref": "#/components/responses/429",
+            "description": "Too many requests. Rate limit exceeded; retry after the time specified in the Retry-After header.\n"
+          }
+        }
+      }
+    },
     "/zones/{zone}/dns-records": {
       "get": {
         "operationId": "listDNSRecords",
@@ -1642,7 +3347,7 @@
           "Records"
         ],
         "summary": "List DNS records in a zone",
-        "description": "Returns a paginated collection of DNS resource records for the\nspecified zone. Supports filtering by record type and host name,\nfield projection, and page-based pagination.\n\nPagination uses page (1-based) and pageSize query parameters.\nPass totalRequired=true to include totalItems and totalPages when\nat least one record matches; both are omitted for empty result\nsets. Defaults to false to avoid count-query overhead.\n\nFilter parameters are combined with logical AND. Pagination links\nin the response preserve active filter, pagination, and\nfield-projection parameters.\n\nsortBy and sortOrder are not supported. Results are always\nreturned in canonical zone-file order: resource record type (IANA\nRR type number ascending — e.g. A before NS before CNAME), then\nname, then data. This matches authoritative DNS ordering and is\nnot client-configurable.\n",
+        "description": "Returns a paginated collection of DNS records for the zone. Supports filtering by record type and name (combined with AND), field projection, and page-based pagination. Pass totalRequired=true to include totalItems and totalPages in the response.",
         "parameters": [
           {
             "$ref": "#/components/parameters/xRequestId"
@@ -1869,7 +3574,7 @@
           "Records"
         ],
         "summary": "Replace a DNS record",
-        "description": "Fully replaces an existing DNS resource record identified by\nrecordId within the zone. All writable fields (name, type, data,\nttl) must be supplied; partial updates are not supported on this\nendpoint. Changes are applied synchronously.\n\nGoDaddy-managed system records (SOA and NS) are read-only. When\nrecordId refers to such a record, the request fails with\n`409 Conflict` — the record exists but cannot be modified.\n",
+        "description": "Fully replaces an existing DNS record identified by recordId. All writable fields (name, type, data, ttl) must be supplied; partial updates are not supported. Changes are applied synchronously. GoDaddy-managed records (SOA, NS) are read-only and return 409 when targeted.",
         "parameters": [
           {
             "$ref": "#/components/parameters/xRequestId"
@@ -1952,7 +3657,7 @@
           "Records"
         ],
         "summary": "Delete a DNS record",
-        "description": "Permanently removes a DNS resource record from the zone. The\nrecordId must refer to an existing record within the specified\nzone. Changes are applied synchronously.\n\nGoDaddy-managed system records (SOA and NS) are read-only. When\nrecordId refers to such a record, the request fails with\n`409 Conflict` — the record exists but cannot be deleted.\n",
+        "description": "Permanently removes a DNS record from the zone. The recordId must refer to an existing record in the specified zone. Changes are applied synchronously. GoDaddy-managed records (SOA, NS) are read-only and return 409 when targeted.",
         "parameters": [
           {
             "$ref": "#/components/parameters/xRequestId"
@@ -2006,7 +3711,7 @@
           "Operations"
         ],
         "summary": "Poll an async domain operation",
-        "description": "Universal poll endpoint for all asynchronous domain mutations. Returns\nthe current state of the operation. Non-terminal responses include a\n`Retry-After` header.\n\nTerminal statuses:\n- `COMPLETED` — operation succeeded; `result` contains the final outcome.\n- `FAILED` — operation terminated with an error; `error` contains detail.\n\nWhile status is non-terminal (`CONFIRMED`, `EXECUTING`), neither\n`result` nor `error` is present. Poll until a terminal status is reached.\n\nThe poll URL is provided in the `Location` header of the initiating 202\nresponse and in `links[rel=self]`. Clients must not construct this URL\nindependently.\n",
+        "description": "Universal poll endpoint for all asynchronous domain mutations. Non-terminal responses include a Retry-After header. Terminal statuses are COMPLETED (result field present) and FAILED (error field present). Poll using the URL from the initiating 202 Location header or links[rel=self].",
         "parameters": [
           {
             "$ref": "#/components/parameters/xRequestId"
@@ -2139,6 +3844,10 @@
     "31009c4": "common-types/v1/schemas/yaml/phone.yaml",
     "20f26ae": "common-types/v1/schemas/yaml/simple-address.yaml",
     "56f80e0": "common-types/v1/schemas/yaml/country-code.yaml",
+    "a971121": "models/Renewal.yaml",
+    "47ccefd": "models/RenewalConsent.yaml",
+    "a915715": "models/RenewalQuote.yaml",
+    "24fe476": "models/ProfileSchema.yaml",
     "f64cd91": "models/RegistrationQuote.yaml",
     "51108fa": "models/ResolvedSettings.yaml",
     "a114951": "enums/ContactSource.yaml",
@@ -2364,12 +4073,12 @@
     },
     "22cbd6e": {
       "title": "Fee Type",
-      "description": "The type of a fee charged at the time of purchase. ONE_TIME_PREMIUM_DOMAIN_PURCHASE — one-time acquisition cost charged by the aftermarket marketplace when purchasing a premium domain.\n",
+      "description": "The type of a premium domain fee charged at the time of purchase. ONE_TIME_PREMIUM_DOMAIN_PURCHASE — one-time acquisition cost charged by the aftermarket marketplace when purchasing a premium domain.\n",
       "type": "string"
     },
     "a12fb6c": {
       "title": "Fee",
-      "description": "Fees charged at the time of purchase, separate from the registration price. The type identifies the nature of the charge.\n",
+      "description": "A premium domain fee charged at the time of purchase, separate from the registration price. Doesn't include the ICANN fee or taxes. The type identifies the nature of the charge.\n",
       "type": "object",
       "required": [
         "type",
@@ -2401,7 +4110,7 @@
     },
     "50f74db": {
       "title": "Term Price",
-      "description": "Pricing for a single registration term (period and unit combination). A term is self-contained: the full cost of choosing it is price plus all fees listed here.\n",
+      "description": "Pricing for a single registration term (period and unit combination). Registration prices exclude taxes and fees. The amount charged at purchase also includes any ICANN fee and applicable tax, which this object doesn't list.\n",
       "type": "object",
       "required": [
         "term",
@@ -2432,7 +4141,7 @@
               "$ref": "#/x-ext/18b18ae"
             },
             {
-              "description": "Registration price for this term and period."
+              "description": "Registration price for this term and period, excluding taxes and fees."
             }
           ]
         },
@@ -2461,7 +4170,7 @@
         },
         "fees": {
           "type": "array",
-          "description": "Fees charged at the time of purchase for this term, in addition to price. Present when the domain incurs purchase fees beyond the base registration cost. The full cost of choosing this term is price plus these fees.\n",
+          "description": "Premium domain fees charged at the time of purchase for this term, in addition to price. Present only for premium (aftermarket) domains. Doesn't include the ICANN fee or taxes, which aren't included in this response.\n",
           "items": {
             "$ref": "#/x-ext/a12fb6c"
           }
@@ -2947,8 +4656,7 @@
         },
         "transferLock": {
           "type": "boolean",
-          "description": "Whether the registry transfer-lock (clientTransferProhibited) is engaged. When true, outbound transfers to another registrar are blocked at the registry.\n",
-          "readOnly": true
+          "description": "Whether the registry transfer-lock (clientTransferProhibited) is engaged. When true, outbound transfers to another registrar are blocked at the registry.\n"
         },
         "nameServers": {
           "allOf": [
@@ -2969,7 +4677,7 @@
           "items": {
             "$ref": "#/x-ext/590647a"
           },
-          "description": "HATEOAS links for domain sub-resources. rel=self — canonical URL for this domain resource. rel=nameservers — nameserver management sub-resource. rel=contacts — contact management sub-resource. rel=privacy — privacy toggle sub-resource.\n",
+          "description": "HATEOAS links for domain sub-resources. rel=self — canonical URL for this domain resource. rel=nameservers — nameserver management sub-resource. rel=contacts — contact management sub-resource. rel=privacy — privacy toggle sub-resource. rel=auto-renew — auto-renewal setting sub-resource. rel=transfer-lock — transfer lock setting sub-resource.\n",
           "readOnly": true
         }
       }
@@ -3460,14 +5168,14 @@
               "$ref": "#/x-ext/18b18ae"
             },
             {
-              "description": "The locked registration price for the quoted period. Held for the duration of the quoteToken's TTL. Total amount charged on execute is this price plus any fees on this registration.\n",
+              "description": "The locked registration price for the quoted period, excluding taxes and fees. Held for the duration of the quoteToken's TTL. The amount charged on execute is this price plus any premium fees on this registration, any ICANN fee, and any applicable tax. This response doesn't itemize the ICANN fee or tax.\n",
               "readOnly": true
             }
           ]
         },
         "fees": {
           "type": "array",
-          "description": "Fees charged at the time of purchase, in addition to the registration price. Present when purchase fees were incurred. Same fees as RegistrationQuote.fees (the selected term's TermPrice.fees) from the preceding quote.\n",
+          "description": "Premium domain fees charged at the time of purchase, in addition to the registration price. Present when premium fees were incurred. Doesn't include the ICANN fee or taxes, which aren't itemized in this response. Same fees as RegistrationQuote.fees (the selected term's TermPrice.fees) from the preceding quote.\n",
           "items": {
             "$ref": "#/x-ext/a12fb6c"
           },
@@ -3538,6 +5246,267 @@
           "readOnly": true
         }
       }
+    },
+    "47ccefd": {
+      "title": "Renewal Consent",
+      "description": "Customer confirmation for a domain renewal. Distinct from Consent: renewals have no legal-agreement set and no purchase fees, so agreementTypes and acknowledgedFees are not part of this type. The caller supplies agreedAt; the server derives agreedBy from the authenticated request context.\n",
+      "type": "object",
+      "required": [
+        "agreedAt"
+      ],
+      "properties": {
+        "agreedAt": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/37bf2ab"
+            },
+            {
+              "description": "The timestamp at which the principal confirmed the renewal. Should reflect when the customer confirmed the charge, not when the API call was made.\n"
+            }
+          ]
+        },
+        "agreedBy": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/ffe7359"
+            },
+            {
+              "description": "Who gave consent and how it was transmitted. Server-derived from the execute request's auth context.\n",
+              "readOnly": true
+            }
+          ]
+        }
+      }
+    },
+    "a971121": {
+      "title": "Renewal",
+      "description": "A domain renewal entity created when a POST /renewals request is accepted. Renewals are a top-level resource with their own stable renewalId; the domain relationship is captured in the representation.\nOn POST /renewals, supply the writable fields (domain, quoteToken, and consent; period is optional). The server returns the full Renewal with readOnly fields populated. Poll links[rel=self] (GET /renewals/{renewalId}) until status reaches COMPLETED or FAILED. The same resource is also reachable via GET /operations/{operationId} for clients operating at the abstract level; operationId is included in the representation for that purpose.\nThe price commitment rides in the quoteToken; consent records when the customer confirmed the charge. Renewals have no legal-agreement or fee acknowledgment surface — use RenewalConsent, not Consent.\n",
+      "type": "object",
+      "required": [
+        "domain",
+        "quoteToken",
+        "consent"
+      ],
+      "properties": {
+        "renewalId": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/e6ced4f"
+            },
+            {
+              "description": "Server-assigned stable identifier for this renewal record. Use in GET /renewals/{renewalId} to poll for status.\n",
+              "readOnly": true
+            }
+          ]
+        },
+        "domain": {
+          "type": "string",
+          "description": "The domain name to renew, in punycode A-label form for IDNs. Must match the domain in the quoteToken.\n",
+          "example": "example.com"
+        },
+        "orderId": {
+          "type": "string",
+          "description": "The orderId of the order that processed this renewal. Present only when status is COMPLETED. Not present for failed or in-progress renewals.\n",
+          "readOnly": true
+        },
+        "period": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "default": 1,
+          "description": "Renewal period in years. Must match the period in the preceding quote. If omitted, defaults to 1 — so omit only when the quote was for 1 year; otherwise echo the quoted period.\n",
+          "example": 1
+        },
+        "price": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/18b18ae"
+            },
+            {
+              "description": "The locked renewal price charged on execute, taken from the quote. Includes the cost of any attached add-on products (e.g. Domain Protection, Privacy) that renew with the domain. Domains without add-ons include only the domain renewal price. Present once the renewal is accepted.\n",
+              "readOnly": true
+            }
+          ]
+        },
+        "quoteToken": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/e6ced4f"
+            },
+            {
+              "description": "The single-use opaque token from the preceding quoteRenewal call. Required on execute. Consumed on first successful execution; idempotent retries with the same Idempotency-Key replay the original operation without re-consuming the token.\n",
+              "writeOnly": true,
+              "example": "7f3a2b1c-9d8e-4012-a5b6-c1d2e3f4a5b6"
+            }
+          ]
+        },
+        "consent": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/47ccefd"
+            },
+            {
+              "description": "The customer's confirmation of the renewal. On execute, supply agreedAt; agreedBy is server-derived and returned on the persisted record.\n"
+            }
+          ]
+        },
+        "status": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/a701138"
+            },
+            {
+              "description": "Current execution status of this renewal.",
+              "readOnly": true
+            }
+          ]
+        },
+        "operationId": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/e6ced4f"
+            },
+            {
+              "description": "Identifier of the DomainOperation tracking this renewal. Use with GET /operations/{operationId} for abstract operation polling. Both the concrete (GET /renewals/{renewalId}) and abstract poll endpoints resolve the same underlying state.\n",
+              "readOnly": true,
+              "example": "9f1c2e7a-4b3d-4e8f-a1c2-3d4e5f6a7b8c"
+            }
+          ]
+        },
+        "expiresAt": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/37bf2ab"
+            },
+            {
+              "description": "The domain's new expiry date once the renewal completes. Present only when status is COMPLETED. This is the authoritative post-renewal expiry; RenewalQuote.resolvedNewExpiresAt is only the projected value at quote time.\n",
+              "readOnly": true
+            }
+          ]
+        },
+        "createdAt": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/37bf2ab"
+            },
+            {
+              "description": "Timestamp when this renewal was initiated.",
+              "readOnly": true
+            }
+          ]
+        },
+        "updatedAt": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/37bf2ab"
+            },
+            {
+              "description": "Timestamp of the most recent status update.",
+              "readOnly": true
+            }
+          ]
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/x-ext/590647a"
+          },
+          "description": "HATEOAS link relations for this renewal. rel=self — the canonical URL for this renewal record (GET /renewals/{renewalId}). rel=domain — the renewed domain-name resource once status is COMPLETED. rel=operation — the abstract operation at GET /operations/{operationId}.\n",
+          "readOnly": true
+        }
+      }
+    },
+    "a915715": {
+      "title": "Renewal Quote",
+      "description": "A price quote for renewing a single owned domain. Contains the locked renewal price, current and projected new expiry dates, and a short-lived single-use quoteToken that must be presented on the subsequent renewal execute call. Returned only when the domain is eligible to renew for the requested period; ineligibility is an HTTP error, not a negative 200.\nThe quoteToken hash binds domain + period + price + currency + currentExpiresAt + iscCode (empty string when not supplied). Binding currentExpiresAt folds in an expiry guard: if the domain is renewed or its expiry changes between quote and execute, the re-hash mismatches and the execute returns QUOTE_MISMATCH, preventing a double renewal. Binding iscCode ensures the locked price applies only when the same pricing context is presented on execute.\n",
+      "type": "object",
+      "required": [
+        "domain",
+        "period",
+        "price",
+        "currentExpiresAt",
+        "resolvedNewExpiresAt",
+        "quoteToken",
+        "expiresAt",
+        "irreversible"
+      ],
+      "properties": {
+        "domain": {
+          "type": "string",
+          "description": "The domain name being quoted for renewal, in punycode A-label form for IDNs.\n",
+          "example": "example.com"
+        },
+        "period": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "Renewal period in years for which the price is quoted. Defaults to 1 when not supplied on the quote request.\n",
+          "example": 1
+        },
+        "price": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/18b18ae"
+            },
+            {
+              "description": "The locked renewal price for the quoted period. Includes the cost of any attached add-on products (e.g. Domain Protection, Privacy) that renew with the domain. Domains without add-ons include only the domain renewal price. Held for the duration of the quoteToken's TTL.\n"
+            }
+          ]
+        },
+        "currentExpiresAt": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/37bf2ab"
+            },
+            {
+              "description": "The domain's current expiry date at the moment this quote was issued. Bound into the quoteToken hash. If the domain's expiry changes between quote and execute (e.g. a concurrent renewal or registry update), the re-hash will mismatch and execute returns QUOTE_MISMATCH — preventing an unintended double renewal.\n",
+              "readOnly": true
+            }
+          ]
+        },
+        "resolvedNewExpiresAt": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/37bf2ab"
+            },
+            {
+              "description": "The projected expiry date if execution succeeds: currentExpiresAt extended by the quoted period in years. Informational only; the authoritative post-renewal expiry is populated on the Renewal entity once status reaches COMPLETED.\n",
+              "readOnly": true
+            }
+          ]
+        },
+        "quoteToken": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/e6ced4f"
+            },
+            {
+              "description": "Opaque, single-use token with a 10-minute TTL. Encodes a hash of domain + period + price + currency + currentExpiresAt + iscCode (empty string when not supplied). Treat as a capability; do not parse or persist beyond the immediate execute call.\n",
+              "example": "7f3a2b1c-9d8e-4012-a5b6-c1d2e3f4a5b6"
+            }
+          ]
+        },
+        "expiresAt": {
+          "allOf": [
+            {
+              "$ref": "#/x-ext/37bf2ab"
+            },
+            {
+              "description": "The expiry timestamp of the quoteToken. After this time, presenting the token on execute returns QUOTE_EXPIRED and a fresh quote must be obtained.\n"
+            }
+          ]
+        },
+        "irreversible": {
+          "type": "boolean",
+          "description": "Whether executing this quote is irreversible once accepted. Always true for renewal — a charge is created and the domain's expiry is extended. Provided so agents can calibrate the explicitness of any confirmation step before directing the user to execute.\n",
+          "example": true
+        }
+      }
+    },
+    "24fe476": {
+      "title": "Profile Schema",
+      "description": "TLD-specific JSON Schema describing the fields required to build a profile for a domain under this TLD. The structure varies per TLD and is not further constrained at the API layer. Use the contents to guide construction of POST /registration-quotes and POST /registrations request bodies.\n",
+      "type": "object"
     },
     "a114951": {
       "title": "Contact Source",
@@ -3650,7 +5619,7 @@
               "$ref": "#/x-ext/18b18ae"
             },
             {
-              "description": "The locked registration price for the quoted period. Held for the duration of the quoteToken's TTL. Total amount charged on execute is this price plus any fees on this quote.\n"
+              "description": "The locked registration price for the quoted period, excluding taxes and fees. Held for the duration of the quoteToken's TTL. The amount charged on execute is this price plus any premium fees on this quote, any ICANN fee, and any applicable tax. The quote doesn't itemize the ICANN fee or tax.\n"
             }
           ]
         },
@@ -3706,7 +5675,7 @@
         },
         "fees": {
           "type": "array",
-          "description": "Fees charged at the time of purchase, in addition to the registration price. Present when the domain incurs purchase fees beyond the base registration cost.\nThese are the same fees as TermPrice.fees for the selected term (this quote's period) — not a separate term-independent fee list and not additional to term-level fees. Execute cost is price plus this array. Mirrored on Registration.fees after execute.\n",
+          "description": "Premium domain fees charged at the time of purchase, in addition to the registration price. Present only for premium (aftermarket) domains. Doesn't include the ICANN fee or taxes, which aren't itemized in this response.\nThese are the same fees as TermPrice.fees for the selected term (this quote's period) — not a separate term-independent fee list and not additional to term-level fees. Mirrored on Registration.fees after execute.\n",
           "items": {
             "$ref": "#/x-ext/a12fb6c"
           }
