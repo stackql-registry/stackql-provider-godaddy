@@ -16,10 +16,13 @@
 //     suffix tells the reader which API version, scoping and credential rules
 //     apply, and keeps names stable when a later version adds a resource.
 //   - GET collection -> SELECT list; GET single -> SELECT get; POST create ->
-//     INSERT create; PATCH/PUT edit -> UPDATE update/replace; DELETE ->
-//     DELETE delete/cancel; every other action (renew, verify, transfer
-//     workflow steps, validations, bulk checks, nameserver replacement, the
-//     Domains v1 bulk DNS record writes whose bodies are bare arrays) -> EXEC.
+//     INSERT create; PATCH edit -> UPDATE update; PUT edit -> REPLACE
+//     replace (fleet rule, 2026-12-22); DELETE ->
+//     DELETE delete/cancel; the Domains v1 bulk DNS record PUTs replace the
+//     records they address and the v2 opt-in PUT sets the opted-in types, so
+//     REPLACE too; every other action (renew, verify, transfer workflow
+//     steps, validations, bulk checks, nameserver replacement, the v1 bulk
+//     record append PATCH) -> EXEC.
 //   - v3 collection responses wrap their rows in {items: [...]} and take
 //     objectKey $.items; v1 and v2 collections are bare JSON arrays, which
 //     stackql iterates natively (no object key; see post_normalize.mjs).
@@ -62,7 +65,7 @@ const RULES = [
   ['domains', 'get', '/v2/customers/{customerId}/domains/notifications', 'notifications_v2', 'get', 'select', ''],
   ['domains', 'post', '/v2/customers/{customerId}/domains/notifications/{notificationId}/acknowledge', 'notifications_v2', 'acknowledge', 'exec', ''],
   ['domains', 'get', '/v2/customers/{customerId}/domains/notifications/optIn', 'notification_opt_ins_v2', 'list', 'select', ''],
-  ['domains', 'put', '/v2/customers/{customerId}/domains/notifications/optIn', 'notification_opt_ins_v2', 'replace', 'exec', ''],
+  ['domains', 'put', '/v2/customers/{customerId}/domains/notifications/optIn', 'notification_opt_ins_v2', 'replace', 'replace', ''],
   ['domains', 'get', '/v2/customers/{customerId}/domains/notifications/schemas/{type}', 'notification_schemas_v2', 'get', 'select', ''],
   ['domains', 'get', '/v2/domains/usage/{yyyymm}', 'api_usage_v2', 'get', 'select', ''],
   // ------------------------------------------------------------ domains v3
@@ -80,20 +83,20 @@ const RULES = [
   ['domains', 'get', '/v3/domains/renewals/{renewalId}', 'renewals_v3', 'get', 'select', ''],
   // ------------------------------------------------------------ dns v1
   ['dns', 'get', '/v1/domains/{domain}/records/{type}/{name}', 'records', 'list', 'select', ''],
-  ['dns', 'put', '/v1/domains/{domain}/records', 'records', 'replace_all', 'exec', ''],
+  ['dns', 'put', '/v1/domains/{domain}/records', 'records', 'replace_all', 'replace', ''],
   ['dns', 'patch', '/v1/domains/{domain}/records', 'records', 'add', 'exec', ''],
-  ['dns', 'put', '/v1/domains/{domain}/records/{type}', 'records', 'replace_by_type', 'exec', ''],
-  ['dns', 'put', '/v1/domains/{domain}/records/{type}/{name}', 'records', 'replace_by_type_name', 'exec', ''],
+  ['dns', 'put', '/v1/domains/{domain}/records/{type}', 'records', 'replace_by_type', 'replace', ''],
+  ['dns', 'put', '/v1/domains/{domain}/records/{type}/{name}', 'records', 'replace_by_type_name', 'replace', ''],
   ['dns', 'delete', '/v1/domains/{domain}/records/{type}/{name}', 'records', 'delete', 'delete', ''],
   // ------------------------------------------------------------ dns v2 (forwards)
   ['dns', 'get', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'list', 'select', ''],
   ['dns', 'post', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'create', 'insert', ''],
-  ['dns', 'put', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'replace', 'update', ''],
+  ['dns', 'put', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'replace', 'replace', ''],
   ['dns', 'delete', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'delete', 'delete', ''],
   // ------------------------------------------------------------ dns v3
   ['dns', 'get', '/v3/domains/zones/{zone}/dns-records', 'records_v3', 'list', 'select', '$.items'],
   ['dns', 'post', '/v3/domains/zones/{zone}/dns-records', 'records_v3', 'create', 'insert', ''],
-  ['dns', 'put', '/v3/domains/zones/{zone}/dns-records/{recordId}', 'records_v3', 'replace', 'update', ''],
+  ['dns', 'put', '/v3/domains/zones/{zone}/dns-records/{recordId}', 'records_v3', 'replace', 'replace', ''],
   ['dns', 'delete', '/v3/domains/zones/{zone}/dns-records/{recordId}', 'records_v3', 'delete', 'delete', ''],
   // ------------------------------------------------------------ registration v1
   ['registration', 'get', '/v1/domains/agreements', 'agreements', 'list', 'select', ''],
@@ -211,7 +214,7 @@ for (const required of ['filename', 'path', 'verb', 'operationId', 'stackql_reso
 
 const errors = [];
 const seenKeys = new Set();
-const stats = { select: 0, insert: 0, update: 0, delete: 0, exec: 0 };
+const stats = { select: 0, insert: 0, update: 0, replace: 0, delete: 0, exec: 0 };
 
 for (const row of rows.slice(1)) {
   const service = row[col.filename].replace(/\.yaml$/, '');
@@ -295,7 +298,7 @@ for (const row of body) {
   if (!resourcesByService.has(service)) resourcesByService.set(service, new Set());
   resourcesByService.get(service).add(row[col.stackql_resource_name]);
 }
-console.log(`Mapped ${body.length} operations: select ${stats.select}, insert ${stats.insert}, update ${stats.update}, delete ${stats.delete}, exec ${stats.exec}`);
+console.log(`Mapped ${body.length} operations: select ${stats.select}, insert ${stats.insert}, update ${stats.update}, replace ${stats.replace}, delete ${stats.delete}, exec ${stats.exec}`);
 console.log('Resources per service:');
 for (const [service, resources] of [...resourcesByService.entries()].sort()) {
   console.log(`  ${service}: ${[...resources].sort().join(', ')}`);

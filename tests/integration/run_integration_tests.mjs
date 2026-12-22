@@ -18,7 +18,7 @@
 //   - LIMIT pushdown on the (unpaged) suggestion read
 //   - the wrapped array request bodies unwrapped on the wire (v1 record
 //     writes, v3 nameservers)
-//   - a v3 DNS record INSERT / UPDATE / DELETE lifecycle and the v1 record
+//   - a v3 DNS record INSERT / REPLACE / DELETE lifecycle and the v1 record
 //     read / delete
 //   - the 404 error envelope surfacing as a query error
 //
@@ -173,11 +173,24 @@ try {
   let body = null;
   try { body = JSON.parse(reqs[0]?.body || 'null'); } catch { body = null; }
   check('v1 records.add sends the bare JSON array (wrapper unwrapped by the request transform)', Array.isArray(body) && body[0]?.type === 'TXT' && body[0]?.ttl === 600, `${reqs[0]?.body} ${r.stderr}`);
+  // the v1 bulk record PUTs are REPLACE; the WHERE keys pick the method
+  // (domain -> replace_all, + type -> replace_by_type, + name -> replace_by_type_name)
+  for (const [where, path, label] of [
+    ["domain = 'alpha.example' AND type = 'TXT' AND name = '_verify'", '/v1/domains/alpha.example/records/TXT/_verify', 'replace_by_type_name'],
+    ["domain = 'alpha.example' AND type = 'TXT'", '/v1/domains/alpha.example/records/TXT', 'replace_by_type'],
+    ["domain = 'alpha.example'", '/v1/domains/alpha.example/records', 'replace_all'],
+  ]) {
+    n = since();
+    r = await runSql(registry, `REPLACE godaddy.dns.records SET records = '[{"type": "TXT", "name": "_verify", "data": "token2", "ttl": 300}]' WHERE ${where}`);
+    reqs = reqsSince(n).filter((x) => x.method === 'PUT');
+    try { body = JSON.parse(reqs[0]?.body || 'null'); } catch { body = null; }
+    check(`v1 records REPLACE (${label}): PUT ${path} with the array body`, reqs.length === 1 && reqs[0]?.path === path && Array.isArray(body) && body[0]?.data === 'token2', `${reqs.map((x) => x.path).join(',')} ${reqs[0]?.body} ${r.stderr}`);
+  }
+  // the v2 opt-in PUT takes its types in the query and no body: SET types = ... reaches the query
   n = since();
-  r = await runSql(registry, `EXEC godaddy.dns.records.replace_by_type_name @domain = 'alpha.example', @type = 'TXT', @name = '_verify', @records = '[{"data": "token2", "ttl": 300}]'`);
+  r = await runSql(registry, "REPLACE godaddy.domains.notification_opt_ins_v2 SET types = 'AUTO_RENEWAL'", { GODADDY_CUSTOMER_ID: CUSTOMER_ID });
   reqs = reqsSince(n).filter((x) => x.method === 'PUT');
-  try { body = JSON.parse(reqs[0]?.body || 'null'); } catch { body = null; }
-  check('v1 records.replace_by_type_name: PUT /records/TXT/_verify with the array body', reqs[0]?.path === '/v1/domains/alpha.example/records/TXT/_verify' && Array.isArray(body) && body[0]?.data === 'token2', `${reqs[0]?.path} ${reqs[0]?.body} ${r.stderr}`);
+  check('v2 notification opt-in REPLACE: PUT /optIn with types in the query', reqs.length === 1 && reqs[0]?.path === `/v2/customers/${CUSTOMER_ID}/domains/notifications/optIn` && reqs[0]?.query.types === 'AUTO_RENEWAL', `${reqs.map((x) => x.path).join(',')} ${JSON.stringify(reqs[0]?.query)} ${r.stderr}`);
   n = since();
   r = await runSql(registry, `EXEC godaddy.domains.domains_v3.update_nameservers @domain_name = 'alpha.example', @idempotency_key = 'k-1', @name_servers = '["ns1.example.net", "ns2.example.net"]'`);
   reqs = reqsSince(n).filter((x) => x.method === 'PUT');
@@ -193,10 +206,10 @@ try {
   try { body = JSON.parse(reqs[0]?.body || 'null'); } catch { body = null; }
   check('records_v3 INSERT posts the record body with wire keys and integer ttl', reqs[0]?.path === '/v3/domains/zones/alpha.example/dns-records' && body?.name === 'app' && body?.ttl === 3600, `${reqs[0]?.path} ${reqs[0]?.body} ${r.stderr}`);
   n = since();
-  r = await runSql(registry, "UPDATE godaddy.dns.records_v3 SET name = 'app', type = 'A', data = '203.0.113.21', ttl = 600 WHERE zone = 'alpha.example' AND record_id = 'r-new'");
+  r = await runSql(registry, "REPLACE godaddy.dns.records_v3 SET name = 'app', type = 'A', data = '203.0.113.21', ttl = 600 WHERE zone = 'alpha.example' AND record_id = 'r-new'");
   reqs = reqsSince(n).filter((x) => x.method === 'PUT');
   try { body = JSON.parse(reqs[0]?.body || 'null'); } catch { body = null; }
-  check('records_v3 UPDATE puts the full record to /dns-records/{recordId}', reqs[0]?.path === '/v3/domains/zones/alpha.example/dns-records/r-new' && body?.data === '203.0.113.21', `${reqs[0]?.path} ${reqs[0]?.body} ${r.stderr}`);
+  check('records_v3 REPLACE puts the full record to /dns-records/{recordId}', reqs[0]?.path === '/v3/domains/zones/alpha.example/dns-records/r-new' && body?.data === '203.0.113.21', `${reqs[0]?.path} ${reqs[0]?.body} ${r.stderr}`);
   n = since();
   r = await runSql(registry, "DELETE FROM godaddy.dns.records_v3 WHERE zone = 'alpha.example' AND record_id = 'r-new'");
   reqs = reqsSince(n).filter((x) => x.method === 'DELETE');

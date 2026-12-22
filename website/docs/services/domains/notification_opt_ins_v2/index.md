@@ -120,7 +120,7 @@ The following methods are available for this resource:
 </tr>
 <tr>
     <td><a href="#replace"><CopyableCode code="replace" /></a></td>
-    <td><CopyableCode code="exec" /></td>
+    <td><CopyableCode code="replace" /></td>
     <td><a href="#parameter-types"><code>types</code></a>, <a href="#parameter-customer_id"><code>customer_id</code></a></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a></td>
     <td>Opts the account in to receiving the specified notification types. Returns 204 No Content.</td>
@@ -150,11 +150,6 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
     <td><CopyableCode code="types" /></td>
     <td><code>array</code></td>
     <td>The notification types that should be opted in</td>
-</tr>
-<tr id="parameter-x_request_id">
-    <td><CopyableCode code="x_request_id" /></td>
-    <td><code>string</code></td>
-    <td>A client provided identifier for tracking this request.</td>
 </tr>
 <tr id="parameter-x_request_id">
     <td><CopyableCode code="x_request_id" /></td>
@@ -194,9 +189,7 @@ WHERE x_request_id = '{{ x_request_id }}'
 </Tabs>
 
 
-## Lifecycle Methods
-
-EXEC variables use wire (API) names.
+## `REPLACE` examples
 
 <Tabs
     defaultValue="replace"
@@ -209,11 +202,12 @@ EXEC variables use wire (API) names.
 Opts the account in to receiving the specified notification types. Returns 204 No Content.
 
 ```sql
-EXEC godaddy.domains.notification_opt_ins_v2.replace 
-@customer_id='{{ customer_id }}' --required unless GODADDY_CUSTOMER_ID is set, 
-@types='{{ types }}' --required, 
-@x_request_id='{{ x_request_id }}'
-;
+REPLACE godaddy.domains.notification_opt_ins_v2
+SET 
+-- No updatable properties
+WHERE 
+types = '{{ types }}' --required
+AND x_request_id = '{{ x_request_id}}';
 ```
 </TabItem>
 </Tabs>

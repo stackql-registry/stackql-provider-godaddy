@@ -124,6 +124,27 @@ The following methods are available for this resource:
     <td>Returns DNS records for the domain. Optionally filter by record type and name. Returns an array of DNSRecord objects.</td>
 </tr>
 <tr>
+    <td><a href="#replace_by_type_name"><CopyableCode code="replace_by_type_name" /></a></td>
+    <td><CopyableCode code="replace" /></td>
+    <td><a href="#parameter-domain"><code>domain</code></a>, <a href="#parameter-type"><code>type</code></a>, <a href="#parameter-name"><code>name</code></a>, <a href="#parameter-records"><code>records</code></a></td>
+    <td><a href="#parameter-x_shopper_id"><code>x_shopper_id</code></a></td>
+    <td>Replaces all DNS records of the specified type and name. All other records are preserved. Returns 204 No Content.</td>
+</tr>
+<tr>
+    <td><a href="#replace_by_type"><CopyableCode code="replace_by_type" /></a></td>
+    <td><CopyableCode code="replace" /></td>
+    <td><a href="#parameter-domain"><code>domain</code></a>, <a href="#parameter-type"><code>type</code></a>, <a href="#parameter-records"><code>records</code></a></td>
+    <td><a href="#parameter-x_shopper_id"><code>x_shopper_id</code></a></td>
+    <td>Replaces all DNS records of the specified type across all names. Records of other types are preserved. Returns 204 No Content.</td>
+</tr>
+<tr>
+    <td><a href="#replace_all"><CopyableCode code="replace_all" /></a></td>
+    <td><CopyableCode code="replace" /></td>
+    <td><a href="#parameter-domain"><code>domain</code></a>, <a href="#parameter-records"><code>records</code></a></td>
+    <td><a href="#parameter-x_shopper_id"><code>x_shopper_id</code></a></td>
+    <td>Replaces the entire DNS record set for the domain. All existing records are removed and replaced with the submitted set. Returns 204 No Content.</td>
+</tr>
+<tr>
     <td><a href="#delete"><CopyableCode code="delete" /></a></td>
     <td><CopyableCode code="delete" /></td>
     <td><a href="#parameter-domain"><code>domain</code></a>, <a href="#parameter-type"><code>type</code></a>, <a href="#parameter-name"><code>name</code></a></td>
@@ -136,27 +157,6 @@ The following methods are available for this resource:
     <td><a href="#parameter-domain"><code>domain</code></a>, <a href="#parameter-records"><code>records</code></a></td>
     <td><a href="#parameter-x_shopper_id"><code>x_shopper_id</code></a></td>
     <td>Appends DNS records to the domain's zone without removing existing records. Existing records with the same type and name are preserved. Returns 204 No Content.</td>
-</tr>
-<tr>
-    <td><a href="#replace_all"><CopyableCode code="replace_all" /></a></td>
-    <td><CopyableCode code="exec" /></td>
-    <td><a href="#parameter-domain"><code>domain</code></a>, <a href="#parameter-records"><code>records</code></a></td>
-    <td><a href="#parameter-x_shopper_id"><code>x_shopper_id</code></a></td>
-    <td>Replaces the entire DNS record set for the domain. All existing records are removed and replaced with the submitted set. Returns 204 No Content.</td>
-</tr>
-<tr>
-    <td><a href="#replace_by_type_name"><CopyableCode code="replace_by_type_name" /></a></td>
-    <td><CopyableCode code="exec" /></td>
-    <td><a href="#parameter-domain"><code>domain</code></a>, <a href="#parameter-type"><code>type</code></a>, <a href="#parameter-name"><code>name</code></a>, <a href="#parameter-records"><code>records</code></a></td>
-    <td><a href="#parameter-x_shopper_id"><code>x_shopper_id</code></a></td>
-    <td>Replaces all DNS records of the specified type and name. All other records are preserved. Returns 204 No Content.</td>
-</tr>
-<tr>
-    <td><a href="#replace_by_type"><CopyableCode code="replace_by_type" /></a></td>
-    <td><CopyableCode code="exec" /></td>
-    <td><a href="#parameter-domain"><code>domain</code></a>, <a href="#parameter-type"><code>type</code></a>, <a href="#parameter-records"><code>records</code></a></td>
-    <td><a href="#parameter-x_shopper_id"><code>x_shopper_id</code></a></td>
-    <td>Replaces all DNS records of the specified type across all names. Records of other types are preserved. Returns 204 No Content.</td>
 </tr>
 </tbody>
 </table>
@@ -177,17 +177,17 @@ Parameters can be passed in the `WHERE` clause of a query. Check the [Methods](#
 <tr id="parameter-domain">
     <td><CopyableCode code="domain" /></td>
     <td><code>string</code></td>
-    <td>Domain whose DNS Records are to be replaced</td>
+    <td>Domain whose DNS Records are to be augmented</td>
 </tr>
 <tr id="parameter-name">
     <td><CopyableCode code="name" /></td>
     <td><code>string</code></td>
-    <td>DNS Record Name for which DNS Records are to be replaced</td>
+    <td>DNS Record Name for which DNS Records are to be deleted</td>
 </tr>
 <tr id="parameter-type">
     <td><CopyableCode code="type" /></td>
     <td><code>string</code></td>
-    <td>DNS Record Type for which DNS Records are to be replaced</td>
+    <td>DNS Record Type for which DNS Records are to be deleted</td>
 </tr>
 <tr id="parameter-x_shopper_id">
     <td><CopyableCode code="x_shopper_id" /></td>
@@ -248,6 +248,64 @@ AND limit = '{{ limit }}'
 </Tabs>
 
 
+## `REPLACE` examples
+
+<Tabs
+    defaultValue="replace_by_type_name"
+    values={[
+        { label: 'replace_by_type_name', value: 'replace_by_type_name' },
+        { label: 'replace_by_type', value: 'replace_by_type' },
+        { label: 'replace_all', value: 'replace_all' }
+    ]}
+>
+<TabItem value="replace_by_type_name">
+
+Replaces all DNS records of the specified type and name. All other records are preserved. Returns 204 No Content.
+
+```sql
+REPLACE godaddy.dns.records
+SET 
+records = '{{ records }}'
+WHERE 
+domain = '{{ domain }}' --required
+AND type = '{{ type }}' --required
+AND name = '{{ name }}' --required
+AND records = '{{ records }}' --required
+AND x_shopper_id = '{{ x_shopper_id}}';
+```
+</TabItem>
+<TabItem value="replace_by_type">
+
+Replaces all DNS records of the specified type across all names. Records of other types are preserved. Returns 204 No Content.
+
+```sql
+REPLACE godaddy.dns.records
+SET 
+records = '{{ records }}'
+WHERE 
+domain = '{{ domain }}' --required
+AND type = '{{ type }}' --required
+AND records = '{{ records }}' --required
+AND x_shopper_id = '{{ x_shopper_id}}';
+```
+</TabItem>
+<TabItem value="replace_all">
+
+Replaces the entire DNS record set for the domain. All existing records are removed and replaced with the submitted set. Returns 204 No Content.
+
+```sql
+REPLACE godaddy.dns.records
+SET 
+records = '{{ records }}'
+WHERE 
+domain = '{{ domain }}' --required
+AND records = '{{ records }}' --required
+AND x_shopper_id = '{{ x_shopper_id}}';
+```
+</TabItem>
+</Tabs>
+
+
 ## `DELETE` examples
 
 <Tabs
@@ -279,10 +337,7 @@ EXEC variables use wire (API) names.
 <Tabs
     defaultValue="add"
     values={[
-        { label: 'add', value: 'add' },
-        { label: 'replace_all', value: 'replace_all' },
-        { label: 'replace_by_type_name', value: 'replace_by_type_name' },
-        { label: 'replace_by_type', value: 'replace_by_type' }
+        { label: 'add', value: 'add' }
     ]}
 >
 <TabItem value="add">
@@ -292,45 +347,6 @@ Appends DNS records to the domain's zone without removing existing records. Exis
 ```sql
 EXEC godaddy.dns.records.add 
 @domain='{{ domain }}' --required, 
-@x_shopper_id='{{ x_shopper_id }}', 
-@records='{{ records }}'
-;
-```
-</TabItem>
-<TabItem value="replace_all">
-
-Replaces the entire DNS record set for the domain. All existing records are removed and replaced with the submitted set. Returns 204 No Content.
-
-```sql
-EXEC godaddy.dns.records.replace_all 
-@domain='{{ domain }}' --required, 
-@x_shopper_id='{{ x_shopper_id }}', 
-@records='{{ records }}'
-;
-```
-</TabItem>
-<TabItem value="replace_by_type_name">
-
-Replaces all DNS records of the specified type and name. All other records are preserved. Returns 204 No Content.
-
-```sql
-EXEC godaddy.dns.records.replace_by_type_name 
-@domain='{{ domain }}' --required, 
-@type='{{ type }}' --required, 
-@name='{{ name }}' --required, 
-@x_shopper_id='{{ x_shopper_id }}', 
-@records='{{ records }}'
-;
-```
-</TabItem>
-<TabItem value="replace_by_type">
-
-Replaces all DNS records of the specified type across all names. Records of other types are preserved. Returns 204 No Content.
-
-```sql
-EXEC godaddy.dns.records.replace_by_type 
-@domain='{{ domain }}' --required, 
-@type='{{ type }}' --required, 
 @x_shopper_id='{{ x_shopper_id }}', 
 @records='{{ records }}'
 ;

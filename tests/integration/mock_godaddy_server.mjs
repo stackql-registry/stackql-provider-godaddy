@@ -107,6 +107,10 @@ export function startMockServer() {
       }
       if (req.method === 'DELETE' && /^\/v1\/domains\/[^/]+\/records\/[^/]+\/[^/]+$/.test(p)) return send(204);
       // ---------------------------------------------------------------- v2
+      if (req.method === 'PUT' && (m = p.match(/^\/v2\/customers\/([^/]+)\/domains\/notifications\/optIn$/))) {
+        if (m[1] !== CUSTOMER_ID) return send(403, { code: 'ACCESS_DENIED', message: 'Authenticated user is not allowed access' });
+        return send(204);
+      }
       if (req.method === 'GET' && (m = p.match(/^\/v2\/customers\/([^/]+)\/domains\/([^/]+)\/actions$/))) {
         if (m[1] !== CUSTOMER_ID) return send(403, { code: 'ACCESS_DENIED', message: 'Authenticated user is not allowed access' });
         return send(200, [{ type: 'RENEW', origination: 'USER', status: 'COMPLETED', createdAt: '2026-01-01T00:00:00Z', domain: m[2] }]);
