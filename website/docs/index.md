@@ -113,7 +113,7 @@ A `WHERE customer_id = '...'` value always takes precedence over the environment
 
 ## Parameter and column casing
 
-Columns and parameters are snake_case at the SQL surface over GoDaddy's camelCase wire names: `name_servers`, `renew_auto`, `record_id`, `page_size`. Request body fields follow the same rule, so `INSERT` columns and `UPDATE` assignments use snake_case too. Nested JSON values (contacts, prices, links) keep the wire casing inside the blob and are addressed with `json_extract`.
+Columns and parameters are snake_case at the SQL surface over GoDaddy's camelCase wire names: `name_servers`, `renew_auto`, `record_id`, `page_size`. Request body fields follow the same rule, so `INSERT` columns and `UPDATE` / `REPLACE` assignments use snake_case too. Nested JSON values (contacts, prices, links) keep the wire casing inside the blob and are addressed with `json_extract`.
 
 Two v1 query parameters are SQL keywords. Quote them in a `WHERE` clause, or use `LIMIT`, which is pushed down to the API's page-size parameter on the list reads:
 
@@ -242,7 +242,7 @@ WHERE query = 'stackql' AND tlds = 'com,io' LIMIT 10;
 
 ### Provision, mutate and tear down
 
-Mutations use the same SQL grammar: `INSERT` creates a resource, `UPDATE` patches it, `EXEC` invokes lifecycle methods and `DELETE` removes it. A DNS record end to end (v3):
+Mutations use the same SQL grammar: `INSERT` creates a resource, `UPDATE` patches it (PATCH), `REPLACE` replaces it (PUT), `EXEC` invokes lifecycle methods and `DELETE` removes it. A DNS record end to end (v3):
 
 ```sql
 -- create
@@ -254,7 +254,7 @@ SELECT record_id FROM godaddy.dns.records_v3
 WHERE zone = 'example.com' AND type = 'A' AND name = 'app';
 
 -- replace it (PUT: the full record is required)
-UPDATE godaddy.dns.records_v3
+REPLACE godaddy.dns.records_v3
 SET name = 'app', type = 'A', data = '203.0.113.11', ttl = 600
 WHERE zone = 'example.com' AND record_id = '<record-id>';
 

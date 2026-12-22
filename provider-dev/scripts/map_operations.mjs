@@ -16,7 +16,8 @@
 //     suffix tells the reader which API version, scoping and credential rules
 //     apply, and keeps names stable when a later version adds a resource.
 //   - GET collection -> SELECT list; GET single -> SELECT get; POST create ->
-//     INSERT create; PATCH/PUT edit -> UPDATE update/replace; DELETE ->
+//     INSERT create; PATCH edit -> UPDATE update; PUT edit -> REPLACE
+//     replace (fleet rule, 2026-12-22); DELETE ->
 //     DELETE delete/cancel; every other action (renew, verify, transfer
 //     workflow steps, validations, bulk checks, nameserver replacement, the
 //     Domains v1 bulk DNS record writes whose bodies are bare arrays) -> EXEC.
@@ -88,12 +89,12 @@ const RULES = [
   // ------------------------------------------------------------ dns v2 (forwards)
   ['dns', 'get', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'list', 'select', ''],
   ['dns', 'post', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'create', 'insert', ''],
-  ['dns', 'put', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'replace', 'update', ''],
+  ['dns', 'put', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'replace', 'replace', ''],
   ['dns', 'delete', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'delete', 'delete', ''],
   // ------------------------------------------------------------ dns v3
   ['dns', 'get', '/v3/domains/zones/{zone}/dns-records', 'records_v3', 'list', 'select', '$.items'],
   ['dns', 'post', '/v3/domains/zones/{zone}/dns-records', 'records_v3', 'create', 'insert', ''],
-  ['dns', 'put', '/v3/domains/zones/{zone}/dns-records/{recordId}', 'records_v3', 'replace', 'update', ''],
+  ['dns', 'put', '/v3/domains/zones/{zone}/dns-records/{recordId}', 'records_v3', 'replace', 'replace', ''],
   ['dns', 'delete', '/v3/domains/zones/{zone}/dns-records/{recordId}', 'records_v3', 'delete', 'delete', ''],
   // ------------------------------------------------------------ registration v1
   ['registration', 'get', '/v1/domains/agreements', 'agreements', 'list', 'select', ''],
@@ -211,7 +212,7 @@ for (const required of ['filename', 'path', 'verb', 'operationId', 'stackql_reso
 
 const errors = [];
 const seenKeys = new Set();
-const stats = { select: 0, insert: 0, update: 0, delete: 0, exec: 0 };
+const stats = { select: 0, insert: 0, update: 0, replace: 0, delete: 0, exec: 0 };
 
 for (const row of rows.slice(1)) {
   const service = row[col.filename].replace(/\.yaml$/, '');
@@ -295,7 +296,7 @@ for (const row of body) {
   if (!resourcesByService.has(service)) resourcesByService.set(service, new Set());
   resourcesByService.get(service).add(row[col.stackql_resource_name]);
 }
-console.log(`Mapped ${body.length} operations: select ${stats.select}, insert ${stats.insert}, update ${stats.update}, delete ${stats.delete}, exec ${stats.exec}`);
+console.log(`Mapped ${body.length} operations: select ${stats.select}, insert ${stats.insert}, update ${stats.update}, replace ${stats.replace}, delete ${stats.delete}, exec ${stats.exec}`);
 console.log('Resources per service:');
 for (const [service, resources] of [...resourcesByService.entries()].sort()) {
   console.log(`  ${service}: ${[...resources].sort().join(', ')}`);

@@ -147,7 +147,7 @@ The following methods are available for this resource:
 </tr>
 <tr>
     <td><a href="#replace"><CopyableCode code="replace" /></a></td>
-    <td><CopyableCode code="update" /></td>
+    <td><CopyableCode code="replace" /></td>
     <td><a href="#parameter-zone"><code>zone</code></a>, <a href="#parameter-record_id"><code>record_id</code></a>, <a href="#parameter-name"><code>name</code></a>, <a href="#parameter-type"><code>type</code></a>, <a href="#parameter-data"><code>data</code></a>, <a href="#parameter-ttl"><code>ttl</code></a></td>
     <td><a href="#parameter-x_request_id"><code>x_request_id</code></a></td>
     <td>Fully replaces an existing DNS record identified by recordId. All writable fields (name, type, data, ttl) must be supplied; partial updates are not supported. Changes are applied synchronously. GoDaddy-managed records (SOA, NS) are read-only and return 409 when targeted.</td>
@@ -386,7 +386,7 @@ weight
 </Tabs>
 
 
-## `UPDATE` examples
+## `REPLACE` examples
 
 <Tabs
     defaultValue="replace"
@@ -399,7 +399,7 @@ weight
 Fully replaces an existing DNS record identified by recordId. All writable fields (name, type, data, ttl) must be supplied; partial updates are not supported. Changes are applied synchronously. GoDaddy-managed records (SOA, NS) are read-only and return 409 when targeted.
 
 ```sql
-UPDATE godaddy.dns.records_v3
+REPLACE godaddy.dns.records_v3
 SET 
 name = '{{ name }}',
 type = '{{ type }}',

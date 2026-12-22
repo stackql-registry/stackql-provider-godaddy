@@ -10,7 +10,7 @@ records, addresses, nameservers, domain settings):
                (v3 list, v1 by type and name), TLDs, agreements, availability
                and suggestions (v1 and v3), purchase schema, monthly API usage
   mutations  - a TXT record lifecycle through the v3 API (INSERT, SELECT,
-               UPDATE, DELETE) and through the v1 bulk API (EXEC add,
+               REPLACE, DELETE) and through the v1 bulk API (EXEC add,
                replace_by_type_name, DELETE), a no-op domain settings UPDATE
                (renew_auto set to its current value), a bulk availability
                EXEC, and a nameserver update through the v3 API that re-sends
@@ -227,8 +227,8 @@ class Smoke:
         if not rows:
             return
         rid = rows[0]["record_id"]
-        self.step("record UPDATE (v3 PUT, full record)", f"UPDATE godaddy.dns.records_v3 SET name = '{name}', type = 'TXT', data = 'stackql smoke {self.stamp} updated', ttl = 900 WHERE zone = '{domain}' AND record_id = '{rid}'")
-        self.step("record reflects UPDATE", f"SELECT data, ttl FROM godaddy.dns.records_v3 WHERE zone = '{domain}' AND type = 'TXT' AND name = '{name}'", expect_rows=True, contains="updated")
+        self.step("record REPLACE (v3 PUT, full record)", f"REPLACE godaddy.dns.records_v3 SET name = '{name}', type = 'TXT', data = 'stackql smoke {self.stamp} updated', ttl = 900 WHERE zone = '{domain}' AND record_id = '{rid}'")
+        self.step("record reflects REPLACE", f"SELECT data, ttl FROM godaddy.dns.records_v3 WHERE zone = '{domain}' AND type = 'TXT' AND name = '{name}'", expect_rows=True, contains="updated")
         self.step("record DELETE (v3)", f"DELETE FROM godaddy.dns.records_v3 WHERE zone = '{domain}' AND record_id = '{rid}'")
         rows, err = self.q(f"SELECT record_id FROM godaddy.dns.records_v3 WHERE zone = '{domain}' AND type = 'TXT' AND name = '{name}'")
         self.record("record gone after DELETE", not err and not rows, err or json.dumps(rows))

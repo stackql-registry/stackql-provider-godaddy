@@ -18,7 +18,7 @@
 //   - LIMIT pushdown on the (unpaged) suggestion read
 //   - the wrapped array request bodies unwrapped on the wire (v1 record
 //     writes, v3 nameservers)
-//   - a v3 DNS record INSERT / UPDATE / DELETE lifecycle and the v1 record
+//   - a v3 DNS record INSERT / REPLACE / DELETE lifecycle and the v1 record
 //     read / delete
 //   - the 404 error envelope surfacing as a query error
 //
@@ -193,10 +193,10 @@ try {
   try { body = JSON.parse(reqs[0]?.body || 'null'); } catch { body = null; }
   check('records_v3 INSERT posts the record body with wire keys and integer ttl', reqs[0]?.path === '/v3/domains/zones/alpha.example/dns-records' && body?.name === 'app' && body?.ttl === 3600, `${reqs[0]?.path} ${reqs[0]?.body} ${r.stderr}`);
   n = since();
-  r = await runSql(registry, "UPDATE godaddy.dns.records_v3 SET name = 'app', type = 'A', data = '203.0.113.21', ttl = 600 WHERE zone = 'alpha.example' AND record_id = 'r-new'");
+  r = await runSql(registry, "REPLACE godaddy.dns.records_v3 SET name = 'app', type = 'A', data = '203.0.113.21', ttl = 600 WHERE zone = 'alpha.example' AND record_id = 'r-new'");
   reqs = reqsSince(n).filter((x) => x.method === 'PUT');
   try { body = JSON.parse(reqs[0]?.body || 'null'); } catch { body = null; }
-  check('records_v3 UPDATE puts the full record to /dns-records/{recordId}', reqs[0]?.path === '/v3/domains/zones/alpha.example/dns-records/r-new' && body?.data === '203.0.113.21', `${reqs[0]?.path} ${reqs[0]?.body} ${r.stderr}`);
+  check('records_v3 REPLACE puts the full record to /dns-records/{recordId}', reqs[0]?.path === '/v3/domains/zones/alpha.example/dns-records/r-new' && body?.data === '203.0.113.21', `${reqs[0]?.path} ${reqs[0]?.body} ${r.stderr}`);
   n = since();
   r = await runSql(registry, "DELETE FROM godaddy.dns.records_v3 WHERE zone = 'alpha.example' AND record_id = 'r-new'");
   reqs = reqsSince(n).filter((x) => x.method === 'DELETE');

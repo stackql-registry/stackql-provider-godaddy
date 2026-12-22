@@ -107,7 +107,7 @@ The following methods are available for this resource:
 </tr>
 <tr>
     <td><a href="#replace"><CopyableCode code="replace" /></a></td>
-    <td><CopyableCode code="update" /></td>
+    <td><CopyableCode code="replace" /></td>
     <td><a href="#parameter-fqdn"><code>fqdn</code></a>, <a href="#parameter-type"><code>type</code></a>, <a href="#parameter-url"><code>url</code></a>, <a href="#parameter-customer_id"><code>customer_id</code></a></td>
     <td></td>
     <td>Updates the forwarding configuration for the FQDN. Only fields included in the request are modified. Returns 204 No Content.</td>
@@ -241,7 +241,7 @@ SELECT
 </Tabs>
 
 
-## `UPDATE` examples
+## `REPLACE` examples
 
 <Tabs
     defaultValue="replace"
@@ -254,7 +254,7 @@ SELECT
 Updates the forwarding configuration for the FQDN. Only fields included in the request are modified. Returns 204 No Content.
 
 ```sql
-UPDATE godaddy.dns.forwards_v2
+REPLACE godaddy.dns.forwards_v2
 SET 
 type = '{{ type }}',
 url = '{{ url }}',
