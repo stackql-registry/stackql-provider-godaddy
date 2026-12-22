@@ -105,11 +105,11 @@ make mappings          # generate-mappings (provider-utils analyze) + npm run ma
 | GET single | `SELECT` | `get` |
 | POST create | `INSERT` | `create` (v1 `purchases`, v2 `registrations_v2`, `forwards_v2`, v3 `registration_quotes_v3`, `registrations_v3`, `renewal_quotes_v3`, `renewals_v3`, `records_v3`) |
 | PATCH edit | `UPDATE` | `update` (v1 domain, v2 privacy forwarding) |
-| PUT edit (fleet rule: PUT is `REPLACE`) | `REPLACE` | `replace` (v3 record PUT, v2 forward PUT - full representation) |
+| PUT edit (fleet rule: PUT is `REPLACE`) | `REPLACE` | `replace` (v3 record PUT, v2 forward PUT - full representation, v2 notification opt-in), the v1 bulk record PUTs (`replace_all`, `replace_by_type`, `replace_by_type_name`; the `WHERE` keys pick the method) |
 | DELETE | `DELETE` | `delete` / `cancel` |
-| everything else | `EXEC` | `renew`, `verify_registrant_email`, `update_contacts`, `update_nameservers`, `acknowledge`, `validate`, `validate_contacts`, `check_bulk`, `set_auto_renew`, `set_transfer_lock`, the transfer workflow, the v1 bulk record writes (`add`, `replace_all`, `replace_by_type`, `replace_by_type_name`) |
+| everything else | `EXEC` | `renew`, `verify_registrant_email`, `update_contacts`, `update_nameservers`, `acknowledge`, `validate`, `validate_contacts`, `check_bulk`, `set_auto_renew`, `set_transfer_lock`, the transfer workflow, the v1 bulk record append (`add`) |
 
-Mapping results: 73 operations - 28 `SELECT`, 8 `INSERT`, 2 `UPDATE`, 2 `REPLACE`, 6 `DELETE`, 27 `EXEC`; 31 resources:
+Mapping results: 73 operations - 28 `SELECT`, 8 `INSERT`, 2 `UPDATE`, 6 `REPLACE`, 6 `DELETE`, 23 `EXEC`; 31 resources:
 
 - `domains`: `domains`, `domains_v2`, `registrant_changes_v2`, `privacy_forwarding_v2`, `actions_v2`, `notifications_v2`, `notification_opt_ins_v2`, `notification_schemas_v2`, `api_usage_v2`, `domains_v3`, `operations_v3`, `renewal_quotes_v3`, `renewals_v3`
 - `dns`: `records`, `forwards_v2`, `records_v3`
@@ -215,7 +215,7 @@ make smoke-read-only       # reads only
 make smoke-cleanup         # sweep _stackql-smoke* TXT records from the test domains
 ```
 
-[tests/smoke_test.py](tests/smoke_test.py) (pystackql) runs against the test domains `enablytics.io` and `enablytics.com.au` (`GODADDY_SMOKE_DOMAINS` to override): read smokes over the domain inventory (v1 marker paging and v3 link paging), domain detail (v1 with registrant contact, v3), DNS records (v3 list with type filter and page size, v1 by type and name), TLDs, agreements, availability and suggestions (v1 and v3), the purchase schema and monthly API usage; then a `_stackql-smoke-<stamp>` TXT record lifecycle through the v3 API (`INSERT`, `SELECT`, `REPLACE`, `DELETE`) and through the v1 bulk API (`EXEC add`, `replace_by_type_name`, `DELETE`), a no-op domain settings `UPDATE` (`renew_auto` to its current value), a bulk availability `EXEC`, and a v3 nameserver replacement that re-sends the current nameservers (GoDaddy answers `422 REDUNDANT_CHANGE`, which proves the wire body and is recorded as a pass; `--with-nameservers` performs a real change and reverts it). The suite sweeps breadcrumbs first, paces at 1.1 s (under 60 requests per minute) and treats a 429 as a harness bug. Nothing is billable: no registration, renewal, transfer or cancellation is ever issued. The Domains v2 read smokes run only when `GODADDY_CUSTOMER_ID` is set.
+[tests/smoke_test.py](tests/smoke_test.py) (pystackql) runs against the test domains `enablytics.io` and `enablytics.com.au` (`GODADDY_SMOKE_DOMAINS` to override): read smokes over the domain inventory (v1 marker paging and v3 link paging), domain detail (v1 with registrant contact, v3), DNS records (v3 list with type filter and page size, v1 by type and name), TLDs, agreements, availability and suggestions (v1 and v3), the purchase schema and monthly API usage; then a `_stackql-smoke-<stamp>` TXT record lifecycle through the v3 API (`INSERT`, `SELECT`, `REPLACE`, `DELETE`) and through the v1 bulk API (`EXEC add`, `REPLACE` by type and name, `DELETE`), a no-op domain settings `UPDATE` (`renew_auto` to its current value), a bulk availability `EXEC`, and a v3 nameserver replacement that re-sends the current nameservers (GoDaddy answers `422 REDUNDANT_CHANGE`, which proves the wire body and is recorded as a pass; `--with-nameservers` performs a real change and reverts it). The suite sweeps breadcrumbs first, paces at 1.1 s (under 60 requests per minute) and treats a 429 as a harness bug. Nothing is billable: no registration, renewal, transfer or cancellation is ever issued. The Domains v2 read smokes run only when `GODADDY_CUSTOMER_ID` is set.
 
 ### UAT
 

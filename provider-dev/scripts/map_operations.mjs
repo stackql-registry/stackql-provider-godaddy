@@ -18,9 +18,11 @@
 //   - GET collection -> SELECT list; GET single -> SELECT get; POST create ->
 //     INSERT create; PATCH edit -> UPDATE update; PUT edit -> REPLACE
 //     replace (fleet rule, 2026-12-22); DELETE ->
-//     DELETE delete/cancel; every other action (renew, verify, transfer
-//     workflow steps, validations, bulk checks, nameserver replacement, the
-//     Domains v1 bulk DNS record writes whose bodies are bare arrays) -> EXEC.
+//     DELETE delete/cancel; the Domains v1 bulk DNS record PUTs replace the
+//     records they address and the v2 opt-in PUT sets the opted-in types, so
+//     REPLACE too; every other action (renew, verify, transfer workflow
+//     steps, validations, bulk checks, nameserver replacement, the v1 bulk
+//     record append PATCH) -> EXEC.
 //   - v3 collection responses wrap their rows in {items: [...]} and take
 //     objectKey $.items; v1 and v2 collections are bare JSON arrays, which
 //     stackql iterates natively (no object key; see post_normalize.mjs).
@@ -63,7 +65,7 @@ const RULES = [
   ['domains', 'get', '/v2/customers/{customerId}/domains/notifications', 'notifications_v2', 'get', 'select', ''],
   ['domains', 'post', '/v2/customers/{customerId}/domains/notifications/{notificationId}/acknowledge', 'notifications_v2', 'acknowledge', 'exec', ''],
   ['domains', 'get', '/v2/customers/{customerId}/domains/notifications/optIn', 'notification_opt_ins_v2', 'list', 'select', ''],
-  ['domains', 'put', '/v2/customers/{customerId}/domains/notifications/optIn', 'notification_opt_ins_v2', 'replace', 'exec', ''],
+  ['domains', 'put', '/v2/customers/{customerId}/domains/notifications/optIn', 'notification_opt_ins_v2', 'replace', 'replace', ''],
   ['domains', 'get', '/v2/customers/{customerId}/domains/notifications/schemas/{type}', 'notification_schemas_v2', 'get', 'select', ''],
   ['domains', 'get', '/v2/domains/usage/{yyyymm}', 'api_usage_v2', 'get', 'select', ''],
   // ------------------------------------------------------------ domains v3
@@ -81,10 +83,10 @@ const RULES = [
   ['domains', 'get', '/v3/domains/renewals/{renewalId}', 'renewals_v3', 'get', 'select', ''],
   // ------------------------------------------------------------ dns v1
   ['dns', 'get', '/v1/domains/{domain}/records/{type}/{name}', 'records', 'list', 'select', ''],
-  ['dns', 'put', '/v1/domains/{domain}/records', 'records', 'replace_all', 'exec', ''],
+  ['dns', 'put', '/v1/domains/{domain}/records', 'records', 'replace_all', 'replace', ''],
   ['dns', 'patch', '/v1/domains/{domain}/records', 'records', 'add', 'exec', ''],
-  ['dns', 'put', '/v1/domains/{domain}/records/{type}', 'records', 'replace_by_type', 'exec', ''],
-  ['dns', 'put', '/v1/domains/{domain}/records/{type}/{name}', 'records', 'replace_by_type_name', 'exec', ''],
+  ['dns', 'put', '/v1/domains/{domain}/records/{type}', 'records', 'replace_by_type', 'replace', ''],
+  ['dns', 'put', '/v1/domains/{domain}/records/{type}/{name}', 'records', 'replace_by_type_name', 'replace', ''],
   ['dns', 'delete', '/v1/domains/{domain}/records/{type}/{name}', 'records', 'delete', 'delete', ''],
   // ------------------------------------------------------------ dns v2 (forwards)
   ['dns', 'get', '/v2/customers/{customerId}/domains/forwards/{fqdn}', 'forwards_v2', 'list', 'select', ''],

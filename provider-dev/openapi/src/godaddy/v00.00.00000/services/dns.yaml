@@ -2499,7 +2499,10 @@ components:
         update: []
         delete:
           - $ref: '#/components/x-stackQL-resources/records/methods/delete'
-        replace: []
+        replace:
+          - $ref: '#/components/x-stackQL-resources/records/methods/replace_by_type_name'
+          - $ref: '#/components/x-stackQL-resources/records/methods/replace_by_type'
+          - $ref: '#/components/x-stackQL-resources/records/methods/replace_all'
       description: GoDaddy Domains v1 API. Accepts a Personal Access Token (Bearer) or a classic sso-key credential.
     forwards_v2:
       id: godaddy.dns.forwards_v2

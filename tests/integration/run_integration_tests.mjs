@@ -173,11 +173,24 @@ try {
   let body = null;
   try { body = JSON.parse(reqs[0]?.body || 'null'); } catch { body = null; }
   check('v1 records.add sends the bare JSON array (wrapper unwrapped by the request transform)', Array.isArray(body) && body[0]?.type === 'TXT' && body[0]?.ttl === 600, `${reqs[0]?.body} ${r.stderr}`);
+  // the v1 bulk record PUTs are REPLACE; the WHERE keys pick the method
+  // (domain -> replace_all, + type -> replace_by_type, + name -> replace_by_type_name)
+  for (const [where, path, label] of [
+    ["domain = 'alpha.example' AND type = 'TXT' AND name = '_verify'", '/v1/domains/alpha.example/records/TXT/_verify', 'replace_by_type_name'],
+    ["domain = 'alpha.example' AND type = 'TXT'", '/v1/domains/alpha.example/records/TXT', 'replace_by_type'],
+    ["domain = 'alpha.example'", '/v1/domains/alpha.example/records', 'replace_all'],
+  ]) {
+    n = since();
+    r = await runSql(registry, `REPLACE godaddy.dns.records SET records = '[{"type": "TXT", "name": "_verify", "data": "token2", "ttl": 300}]' WHERE ${where}`);
+    reqs = reqsSince(n).filter((x) => x.method === 'PUT');
+    try { body = JSON.parse(reqs[0]?.body || 'null'); } catch { body = null; }
+    check(`v1 records REPLACE (${label}): PUT ${path} with the array body`, reqs.length === 1 && reqs[0]?.path === path && Array.isArray(body) && body[0]?.data === 'token2', `${reqs.map((x) => x.path).join(',')} ${reqs[0]?.body} ${r.stderr}`);
+  }
+  // the v2 opt-in PUT takes its types in the query and no body: SET types = ... reaches the query
   n = since();
-  r = await runSql(registry, `EXEC godaddy.dns.records.replace_by_type_name @domain = 'alpha.example', @type = 'TXT', @name = '_verify', @records = '[{"data": "token2", "ttl": 300}]'`);
+  r = await runSql(registry, "REPLACE godaddy.domains.notification_opt_ins_v2 SET types = 'AUTO_RENEWAL'", { GODADDY_CUSTOMER_ID: CUSTOMER_ID });
   reqs = reqsSince(n).filter((x) => x.method === 'PUT');
-  try { body = JSON.parse(reqs[0]?.body || 'null'); } catch { body = null; }
-  check('v1 records.replace_by_type_name: PUT /records/TXT/_verify with the array body', reqs[0]?.path === '/v1/domains/alpha.example/records/TXT/_verify' && Array.isArray(body) && body[0]?.data === 'token2', `${reqs[0]?.path} ${reqs[0]?.body} ${r.stderr}`);
+  check('v2 notification opt-in REPLACE: PUT /optIn with types in the query', reqs.length === 1 && reqs[0]?.path === `/v2/customers/${CUSTOMER_ID}/domains/notifications/optIn` && reqs[0]?.query.types === 'AUTO_RENEWAL', `${reqs.map((x) => x.path).join(',')} ${JSON.stringify(reqs[0]?.query)} ${r.stderr}`);
   n = since();
   r = await runSql(registry, `EXEC godaddy.domains.domains_v3.update_nameservers @domain_name = 'alpha.example', @idempotency_key = 'k-1', @name_servers = '["ns1.example.net", "ns2.example.net"]'`);
   reqs = reqsSince(n).filter((x) => x.method === 'PUT');

@@ -231,16 +231,16 @@ DELETE FROM godaddy.dns.records_v3
 WHERE zone = 'example.com' AND record_id = '<record-id>';
 ```
 
-Bulk record writes through the v1 API take the record array as the `records` attribute:
+Bulk record writes through the v1 API take the record array as the `records` attribute. Appending is an `EXEC`; replacing is a `REPLACE`, and the `WHERE` keys pick the scope (the domain, a type, or a type and name):
 
 ```sql
 EXEC godaddy.dns.records.add
   @domain = 'example.com',
   @records = '[{"type": "TXT", "name": "_verify", "data": "token", "ttl": 600}]';
 
-EXEC godaddy.dns.records.replace_by_type_name
-  @domain = 'example.com', @type = 'A', @name = 'app',
-  @records = '[{"data": "203.0.113.12", "ttl": 600}]';
+REPLACE godaddy.dns.records
+SET records = '[{"data": "203.0.113.12", "ttl": 600}]'
+WHERE domain = 'example.com' AND type = 'A' AND name = 'app';
 ```
 
 Domain settings:

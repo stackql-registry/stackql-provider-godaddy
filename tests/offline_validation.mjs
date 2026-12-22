@@ -101,7 +101,7 @@ check('domains_v3.list has no required params', m.list === '', JSON.stringify(m)
 // dns.records (v1) verbs and dns.records_v3 CRUD
 r = await runSql('SHOW METHODS IN godaddy.dns.records');
 m = Object.fromEntries(r.rows.map((x) => [x.MethodName, x.SQLVerb]));
-check('dns.records: list SELECT, delete DELETE, bulk writes EXEC', m.list === 'SELECT' && m.delete === 'DELETE' && m.add === 'EXEC' && m.replace_all === 'EXEC' && m.replace_by_type === 'EXEC' && m.replace_by_type_name === 'EXEC', r.stderr || JSON.stringify(m));
+check('dns.records: list SELECT, delete DELETE, bulk append EXEC, bulk replaces REPLACE', m.list === 'SELECT' && m.delete === 'DELETE' && m.add === 'EXEC' && m.replace_all === 'REPLACE' && m.replace_by_type === 'REPLACE' && m.replace_by_type_name === 'REPLACE', r.stderr || JSON.stringify(m));
 r = await runSql('SHOW METHODS IN godaddy.dns.records_v3');
 m = Object.fromEntries(r.rows.map((x) => [x.MethodName, x]));
 check('dns.records_v3: list/create/replace/delete', m.list?.SQLVerb === 'SELECT' && m.create?.SQLVerb === 'INSERT' && m.replace?.SQLVerb === 'REPLACE' && m.delete?.SQLVerb === 'DELETE' && m.list?.RequiredParams === 'zone', r.stderr || JSON.stringify(m));
